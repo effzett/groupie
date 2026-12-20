@@ -74,3 +74,4 @@ canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: n
 .kurz { margin: 0; }
 .modusknopf.fertig[aria-pressed="true"] { background: var(--rot); color: #fff; }
 .modus.gesperrt #modusBewegen, .modus.gesperrt #modusSetzen { display: none; }
+.teilenbreit { width: 100%; margin-top: 12px; }

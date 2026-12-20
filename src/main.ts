@@ -6,6 +6,7 @@ import {
   zuMm, zuPixel, type Kalibrierung,
 } from './auswertung';
 import { MIN_TREFFER_LAGE, type Punkt } from './stats';
+import { teilbildErzeugen, teilen } from './teilbild';
 
 // ---------- Daten ----------
 const KALIBER: { name: string; mm: number }[] = [
@@ -367,6 +368,67 @@ function kurzZeigen() {
   el.innerHTML = `${e.anzahl} Treffer · Fleck <b>${e.fleckDurchmesser !== null ? Math.round(e.fleckDurchmesser) + ' mm' : '–'}</b>${e.ringSumme !== null ? ` · ${e.ringSumme} Ringe` : ''}`;
 }
 
+// ---------- Teilen ----------
+async function ergebnisTeilen() {
+  if (!z.kal || !z.bild || !z.treffer.length) return;
+  const kal = z.kal;
+  const e = auswerten(z.treffer.map((p) => zuMm(p, kal)), z.scheibe, z.kaliberMm);
+  const { mitte, oben } = mitteUndOben(kal);
+  const ppm = pixelProMm(kal);
+  const sichtMm = z.scheibe.ringRadien.length ? z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] * 1.06
+    : Math.max(80, ...z.treffer.map((p) => { const q = zuMm(p, kal); return Math.hypot(q.x, q.y) * 1.3; }));
+  const datum = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  const kaliberName = KALIBER.find((k) => k.mm === z.kaliberMm)?.name ?? '';
+  const zeilen = [
+    { etikett: 'Treffer', wert: String(e.anzahl) },
+    ...(e.ringSumme !== null ? [{ etikett: 'Ringe', wert: String(e.ringSumme) }] : []),
+    { etikett: 'Lage der Gruppe', wert: e.mittelpunkt ? lageText(e.mittelpunkt) : '–' },
+  ];
+  try {
+    const blob = await teilbildErzeugen({
+      bild: z.bild, mitte, winkel: -Math.PI / 2 - Math.atan2(oben.y, oben.x), radiusPx: sichtMm * ppm,
+      overlay: (g, s) => overlayZeichnen(g, s),
+      zeilen, fleck: e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : '–',
+      titel: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
+    });
+    const name = `groupie-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
+    const ergebnis = await teilen(blob, name);
+    if (ergebnis === 'heruntergeladen') meldung('Das Ergebnisbild wurde heruntergeladen.');
+  } catch {
+    meldung('Das Ergebnisbild konnte nicht erzeugt werden.');
+  }
+}
+$('teilen').onclick = ergebnisTeilen;
+$('teilen2').onclick = ergebnisTeilen;
+
+/** Ringe, Treffer und Fleck auf einen beliebigen Kontext (Bildkoordinaten) zeichnen. */
+function overlayZeichnen(g: CanvasRenderingContext2D, s: number) {
+  const kal = z.kal;
+  if (!kal) return;
+  const kreis = (m: Punkt, r: number) => {
+    g.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      const p = zuPixel({ x: m.x + r * Math.cos(a), y: m.y + r * Math.sin(a) }, kal);
+      if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+    }
+  };
+  if (z.scheibe.ringRadien.length) {
+    g.strokeStyle = 'rgba(216,67,43,0.8)'; g.lineWidth = 1.5 / s;
+    for (const r of z.scheibe.ringRadien) { kreis({ x: 0, y: 0 }, r); g.stroke(); }
+  }
+  for (const p of z.treffer) {
+    g.beginPath(); g.arc(p.x, p.y, Math.max(lochRadiusBild(p), 4 / s), 0, Math.PI * 2);
+    g.fillStyle = 'rgba(216,67,43,0.45)'; g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 2 / s; g.stroke();
+  }
+  const e = auswerten(z.treffer.map((p) => zuMm(p, kal)), z.scheibe, z.kaliberMm);
+  if (e.cep50 && e.mittelpunkt) {
+    kreis(e.mittelpunkt, e.cep50);
+    g.fillStyle = 'rgba(23,24,28,0.22)'; g.fill();
+    g.setLineDash([8 / s, 6 / s]); g.strokeStyle = '#D8432B'; g.lineWidth = 3 / s; g.stroke(); g.setLineDash([]);
+  }
+}
+
 // ---------- Ergebnis ----------
 function ergebnisZeigen() {
   const box = $('ergebnis');
@@ -391,6 +453,9 @@ function aktualisieren() {
   ($('alleweg') as HTMLButtonElement).disabled = gesperrt || !z.treffer.length;
   ($('neukal') as HTMLButtonElement).disabled = gesperrt || !z.bild;
   selScheibe.disabled = gesperrt; selKaliber.disabled = gesperrt;
+  const teilbar = !!z.kal && z.treffer.length > 0 && z.schritt === 'treffer';
+  ($('teilen') as HTMLButtonElement).hidden = !teilbar;
+  ($('teilen2') as HTMLButtonElement).disabled = !teilbar;
   $<HTMLInputElement>('foto').disabled = gesperrt;
   $('modusFertig').hidden = z.schritt !== 'treffer';
   ergebnisZeigen();
@@ -556,6 +621,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // ---------- Testhilfe (nur mit #test in der Adresse) ----------
 if (location.hash === '#test') {
   (window as unknown as Record<string, unknown>).__groupie = {
+    teilen: ergebnisTeilen,
     zuSchirm: (p: Punkt) => {
       const a = z.ansicht;
       const d = dreh(p, a.w);
