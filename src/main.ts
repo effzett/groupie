@@ -80,6 +80,13 @@ $<HTMLInputElement>('foto').onchange = (e) => {
 $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
+/** Letzten Kalibrierpunkt zurücknehmen (nur während des Kalibrierens sichtbar). */
+$('kalZurueck').onclick = () => {
+  if (z.schritt === 'ring') z.ringPunkte.pop();
+  else if (z.schritt === 'streckeB') { z.streckeA = null; z.schritt = 'streckeA'; }
+  else if (z.schritt === 'haltepunkt') z.schritt = 'streckeA';
+  aktualisieren();
+};
 
 // Modus: Bewegen (nur verschieben/zoomen) oder Setzen
 let modus: 'setzen' | 'bewegen' = 'setzen';
@@ -503,6 +510,7 @@ function aktualisieren() {
   ($('teilen2') as HTMLButtonElement).disabled = !teilbar;
   $<HTMLInputElement>('foto').disabled = gesperrt;
   $('modusFertig').hidden = z.schritt !== 'treffer';
+  $('kalZurueck').hidden = !((z.schritt === 'ring' && z.ringPunkte.length > 0) || z.schritt === 'streckeB' || z.schritt === 'haltepunkt');
   ergebnisZeigen();
   kurzZeigen();
   $('modus').hidden = !z.bild || z.schritt === 'foto';

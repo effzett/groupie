@@ -72,6 +72,7 @@ canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: n
 .meldung button { font: inherit; font-size: 14px; font-weight: 700; min-height: 40px; padding: 6px 12px; border-radius: 9px; border: none; background: var(--rot); color: #fff; cursor: pointer; }
 .statuszeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 6px 2px; }
 .kurz { margin: 0; }
+.kalzurueck { position: absolute; left: 10px; top: 66px; z-index: 2; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
 .modusknopf.fertig[aria-pressed="true"] { background: var(--rot); color: #fff; }
 .modus.gesperrt #modusBewegen, .modus.gesperrt #modusSetzen { display: none; }
 .teilenbreit { width: 100%; margin-top: 12px; }
