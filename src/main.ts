@@ -73,14 +73,18 @@ $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
 
-let entfernenModus = false;
-const knopfEntfernen = $<HTMLButtonElement>('entfernen');
-knopfEntfernen.onclick = () => {
-  entfernenModus = !entfernenModus;
-  knopfEntfernen.classList.toggle('aktiv', entfernenModus);
-  knopfEntfernen.textContent = entfernenModus ? 'Entfernen: an' : 'Treffer entfernen';
-  aktualisieren();
-};
+// Löschen: gesetzten Treffer antippen → Knopf „Treffer löschen“ erscheint daneben
+const loeschknopf = $<HTMLButtonElement>('loeschknopf');
+let loeschIndex = -1;
+function loeschenAnbieten(i: number) {
+  loeschIndex = i;
+  const q = zuSchirmLokal(z.treffer[i]);
+  loeschknopf.style.left = `${q.x}px`;
+  loeschknopf.style.top = `${q.y}px`;
+  loeschknopf.hidden = false;
+}
+function loeschenAbbrechen() { loeschIndex = -1; loeschknopf.hidden = true; }
+loeschknopf.onclick = () => { if (loeschIndex >= 0) z.treffer.splice(loeschIndex, 1); loeschenAbbrechen(); aktualisieren(); };
 
 function neuKalibrieren() {
   z.ringPunkte = []; z.streckeA = null; z.kal = null;
@@ -104,10 +108,6 @@ window.addEventListener('error', () => meldung('Es ist ein Fehler aufgetreten. B
 
 // ---------- Anleitung ----------
 function anleitungZeigen() {
-  if (z.schritt === 'treffer' && entfernenModus) {
-    anleitung.innerHTML = '<b>Entfernen:</b> Tippe auf einen gesetzten Treffer, um ihn zu löschen. Danach „Entfernen: an“ wieder ausschalten.';
-    return;
-  }
   const ringAuswahl = () =>
     `<select id="ringnr">${z.scheibe.ringRadien.map((_, i) => 10 - i).map((n) => `<option ${n === z.ringNr ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const n = z.ringPunkte.length;
@@ -119,7 +119,9 @@ function anleitungZeigen() {
     streckeA: '<b>Schritt 1:</b> Tippe auf den <b>Anfang</b> einer Strecke, deren Länge du kennst (z. B. ein Ringdurchmesser).',
     streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
     haltepunkt: '<b>Schritt 3:</b> Tippe auf deinen <b>Haltepunkt</b> (die Mitte, auf die du gezielt hast).',
-    treffer: 'Tippe auf jeden <b>Treffer</b> einer Serie. Gesetzte Treffer kannst du mit dem Finger oder der Maus verschieben.',
+    treffer: beruehrung
+      ? 'Tippe auf jeden <b>Treffer</b> einer Serie. Für genaues Setzen Finger liegen lassen und in der Lupe nachschieben, dann loslassen. Gesetzten Treffer antippen zum Löschen. Zoomen und Verschieben mit zwei Fingern.'
+      : 'Klicke auf jeden <b>Treffer</b> einer Serie. Gesetzte Treffer lassen sich ziehen; Klick auf einen Treffer bietet „Löschen“ an.',
   };
   anleitung.innerHTML = t[z.schritt];
   const r = document.getElementById('ringnr') as HTMLSelectElement | null;
@@ -174,6 +176,7 @@ function ansichtGueltig(): boolean {
 }
 function zoomen(faktor: number, um: Punkt) {
   if (!Number.isFinite(faktor) || faktor <= 0) return;
+  loeschenAbbrechen();
   const bild = zuBild(um.x, um.y);
   z.ansicht.s = Math.min(40, Math.max(0.02, z.ansicht.s * faktor));
   verankern(bild, um);
@@ -230,8 +233,7 @@ function zeichnen() {
 
   // Treffer (Lochgröße = Kaliber)
   for (const p of z.treffer) {
-    const r = z.kal ? (z.kaliberMm / 2) * pixelProMm(z.kal, zuMm(p, z.kal)) : 7 / s;
-    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(r, 4 / s), 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(lochRadiusBild(p), 4 / s), 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(216,67,43,0.45)'; ctx.fill();
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2 / s; ctx.stroke();
   }
@@ -240,13 +242,62 @@ function zeichnen() {
   if (z.kal && z.treffer.length >= 2) {
     const e = auswerten(z.treffer.map((p) => zuMm(p, z.kal!)), z.scheibe, z.kaliberMm);
     if (e.cep50 && e.mittelpunkt) {
+      kreisMm(e.mittelpunkt, e.cep50);
+      ctx.fillStyle = 'rgba(23,24,28,0.22)'; ctx.fill();
       ctx.setLineDash([8 / s, 6 / s]);
       ctx.strokeStyle = '#D8432B'; ctx.lineWidth = 3 / s;
-      kreisMm(e.mittelpunkt, e.cep50); ctx.stroke();
+      ctx.stroke();
       ctx.setLineDash([]);
       kreuz(zuPixel(e.mittelpunkt, z.kal), '#FFFFFF');
     }
   }
+  if (lupe) lupeZeichnen(dpr);
+}
+
+/** Lupe: vergrößerter Ausschnitt um das Fadenkreuz, oben links bzw. rechts im Bild. */
+function lupeZeichnen(dpr: number) {
+  if (!lupe || !z.bild) return;
+  const R = 70, V = 3; // Radius (CSS-px), Vergrößerung gegenüber der Ansicht
+  const rect = canvas.getBoundingClientRect();
+  const links = lupe.ziel.x > rect.width / 2;
+  const mx = links ? R + 12 : rect.width - R - 12, my = R + 12;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(mx, my, R, 0, Math.PI * 2); ctx.closePath();
+  ctx.fillStyle = '#2A2C33'; ctx.fill();
+  ctx.clip();
+  const a = z.ansicht, s = a.s * V;
+  const bild = zuBild(lupe.ziel.x, lupe.ziel.y);
+  const d = dreh(bild, a.w);
+  const cs = Math.cos(a.w) * s * dpr, sn = Math.sin(a.w) * s * dpr;
+  ctx.setTransform(cs, sn, -sn, cs, dpr * (mx - d.x * s), dpr * (my - d.y * s));
+  ctx.drawImage(z.bild, 0, 0);
+  for (const p of z.treffer) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(lochRadiusBild(p), 3 / s), 0, Math.PI * 2);
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2 / s; ctx.stroke();
+  }
+  ctx.restore();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.strokeStyle = '#D8432B'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(mx - 16, my); ctx.lineTo(mx - 4, my); ctx.moveTo(mx + 4, my); ctx.lineTo(mx + 16, my);
+  ctx.moveTo(mx, my - 16); ctx.lineTo(mx, my - 4); ctx.moveTo(mx, my + 4); ctx.lineTo(mx, my + 16); ctx.stroke();
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(mx, my, R, 0, Math.PI * 2); ctx.stroke();
+  // Fadenkreuz auch an der Zielstelle im Bild
+  ctx.strokeStyle = '#D8432B'; ctx.lineWidth = 1.5;
+  const t = lupe.ziel;
+  ctx.beginPath(); ctx.moveTo(t.x - 12, t.y); ctx.lineTo(t.x + 12, t.y); ctx.moveTo(t.x, t.y - 12); ctx.lineTo(t.x, t.y + 12); ctx.stroke();
+}
+
+function lochRadiusBild(p: Punkt): number {
+  return z.kal ? (z.kaliberMm / 2) * pixelProMm(z.kal, zuMm(p, z.kal)) : 7 / z.ansicht.s;
+}
+function kurzZeigen() {
+  const el = $('kurz');
+  if (!z.kal || z.schritt !== 'treffer') { el.hidden = true; return; }
+  const e = auswerten(z.treffer.map((p) => zuMm(p, z.kal!)), z.scheibe, z.kaliberMm);
+  el.hidden = false;
+  el.innerHTML = `${e.anzahl} Treffer · Fleck <b>${e.fleckDurchmesser !== null ? Math.round(e.fleckDurchmesser) + ' mm' : '–'}</b>${e.ringSumme !== null ? ` · ${e.ringSumme} Ringe` : ''}`;
 }
 
 // ---------- Ergebnis ----------
@@ -272,8 +323,8 @@ function aktualisieren() {
   ($('rueckgaengig') as HTMLButtonElement).disabled = !z.treffer.length;
   ($('alleweg') as HTMLButtonElement).disabled = !z.treffer.length;
   ($('neukal') as HTMLButtonElement).disabled = !z.bild;
-  knopfEntfernen.disabled = !z.treffer.length && !entfernenModus;
   ergebnisZeigen();
+  kurzZeigen();
   zeichnen();
 }
 
@@ -305,18 +356,24 @@ function antippen(p: Punkt) {
       z.streckeA = null; z.schritt = 'haltepunkt'; break;
     case 'haltepunkt':
       z.kal = kalibrierungEinfach(p, z.mmProPixel); z.schritt = 'treffer'; break;
-    case 'treffer':
-      if (entfernenModus) { const i = trefferBei(p); if (i >= 0) z.treffer.splice(i, 1); }
-      else z.treffer.push(p);
+    case 'treffer': {
+      const i = trefferBei(p);
+      if (i >= 0) { loeschenAnbieten(i); return; }
+      z.treffer.push(p);
       break;
+    }
   }
   aktualisieren();
 }
 
-function trefferBei(p: Punkt): number {
-  const grenze = 16 / z.ansicht.s;
-  let best = -1, bestD = grenze;
-  z.treffer.forEach((t, i) => { const d = Math.hypot(t.x - p.x, t.y - p.y); if (d < bestD) { bestD = d; best = i; } });
+/** Treffer, in dessen Loch der Punkt liegt (Toleranz: Lochrand, mindestens 6 Bildschirmpixel). */
+function trefferBei(p: Punkt, faktor = 0.9): number {
+  let best = -1, bestD = Infinity;
+  z.treffer.forEach((t, i) => {
+    const d = Math.hypot(t.x - p.x, t.y - p.y);
+    const grenze = Math.max(lochRadiusBild(t) * faktor, 6 / z.ansicht.s);
+    if (d < grenze && d < bestD) { bestD = d; best = i; }
+  });
   return best;
 }
 
@@ -325,21 +382,42 @@ let start: { x: number; y: number; ox: number; oy: number } | null = null;
 let bewegt = false;
 let ziehTreffer = -1;
 let pinch: { d: number; s: number; bild: Punkt } | null = null;
+let beruehrung = false; // zuletzt mit dem Finger bedient
+const LUPE_ABSTAND = 0; // Fadenkreuz direkt unter dem Finger; die Lupe zeigt, was der Finger verdeckt
+let lupe: { ziel: Punkt; finger: Punkt; startZiel: Punkt } | null = null;
 const lokal = (e: PointerEvent): Punkt => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const setzSchritt = () => z.schritt === 'ring' || z.schritt === 'streckeA' || z.schritt === 'streckeB' || z.schritt === 'haltepunkt' || z.schritt === 'treffer';
+function zuSchirmLokal(p: Punkt): Punkt {
+  const a = z.ansicht; const d = dreh(p, a.w);
+  return { x: a.ox + d.x * a.s, y: a.oy + d.y * a.s };
+}
 
 canvas.addEventListener('pointerdown', (e) => {
   if (!z.bild) return;
+  loeschenAbbrechen();
+  const war = beruehrung;
+  beruehrung = e.pointerType === 'touch';
+  if (war !== beruehrung) anleitungZeigen();
   canvas.setPointerCapture(e.pointerId);
   zeiger.set(e.pointerId, lokal(e));
   if (zeiger.size === 1) {
     const p = lokal(e);
     start = { x: p.x, y: p.y, ox: z.ansicht.ox, oy: z.ansicht.oy };
     bewegt = false;
-    ziehTreffer = z.schritt === 'treffer' && !entfernenModus ? trefferBei(zuBild(p.x, p.y)) : -1;
+    if (beruehrung && setzSchritt()) {
+      // Finger: Lupe mit Fadenkreuz über dem Finger; Treffer unter dem Fadenkreuz wird mitgezogen
+      const ziel = { x: p.x, y: p.y - LUPE_ABSTAND };
+      lupe = { ziel, finger: p, startZiel: ziel };
+      zeichnen();
+    } else {
+      ziehTreffer = z.schritt === 'treffer' ? trefferBei(zuBild(p.x, p.y)) : -1;
+    }
   } else if (zeiger.size === 2) {
+    lupe = null;
     const [a, b] = [...zeiger.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.ansicht.s, bild: zuBild((a.x + b.x) / 2, (a.y + b.y) / 2) };
     bewegt = true; ziehTreffer = -1;
+    zeichnen();
   }
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -351,6 +429,11 @@ canvas.addEventListener('pointermove', (e) => {
     if (pinch.d < 10 || d < 10) return;
     z.ansicht.s = Math.min(40, Math.max(0.02, pinch.s * (d / pinch.d)));
     verankern(pinch.bild, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    zeichnen();
+  } else if (zeiger.size === 1 && lupe) {
+    const p = lokal(e);
+    lupe.ziel = { x: lupe.startZiel.x + p.x - lupe.finger.x, y: lupe.startZiel.y + p.y - lupe.finger.y };
+    if (Math.hypot(p.x - lupe.finger.x, p.y - lupe.finger.y) > 4) bewegt = true;
     zeichnen();
   } else if (zeiger.size === 1 && start) {
     const p = lokal(e);
@@ -366,11 +449,19 @@ canvas.addEventListener('pointerup', (e) => {
   zeiger.delete(e.pointerId);
   if (zeiger.size < 2) pinch = null;
   if (zeiger.size === 0) {
-    if (!bewegt && start) antippen(zuBild(p.x, p.y));
+    if (lupe) {
+      const l = lupe; lupe = null;
+      // Kurzes Antippen genau auf einen gesetzten Treffer bietet Löschen an, sonst wird gesetzt
+      const ziel = zuBild(l.ziel.x, l.ziel.y);
+      const i = !bewegt && z.schritt === 'treffer' ? trefferBei(ziel) : -1;
+      if (i >= 0) { loeschenAnbieten(i); zeichnen(); }
+      else if (z.schritt === 'treffer') { z.treffer.push(ziel); aktualisieren(); }
+      else antippen(ziel);
+    } else if (!bewegt && start) antippen(zuBild(p.x, p.y));
     start = null; ziehTreffer = -1;
   }
 });
-canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; });
+canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; lupe = null; zeichnen(); });
 canvas.addEventListener('lostpointercapture', (e) => { zeiger.delete(e.pointerId); if (zeiger.size < 2) pinch = null; });
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();

@@ -23,20 +23,24 @@
 
     <section class="anleitung" id="anleitung" aria-live="polite"></section>
 
+    <div class="bereich">
+      <div class="links">
     <div class="arbeitsflaeche">
       <canvas id="bild" aria-label="Foto der Scheibe; tippen zum Setzen der Punkte"></canvas>
+      <button id="loeschknopf" class="loeschknopf" hidden>Treffer löschen</button>
       <div class="leer" id="leer">Fotografiere deine Scheibe möglichst gerade von vorn<br />und lade das Foto hier.</div>
     </div>
 
+    <p class="kurz" id="kurz" hidden></p>
     <section class="werkzeuge">
       <button id="rueckgaengig" class="knopf">Letzten Treffer entfernen</button>
-      <button id="entfernen" class="knopf">Treffer entfernen</button>
       <button id="alleweg" class="knopf">Alle Treffer löschen</button>
       <button id="einpassen" class="knopf">Ansicht zurücksetzen</button>
       <button id="neukal" class="knopf">Neu kalibrieren</button>
     </section>
 
-    <section class="ergebnis" id="ergebnis" hidden>
+      </div>
+    <aside class="ergebnis" id="ergebnis" hidden>
       <div class="fleck">
         <span class="etikett">Dein Fleck</span>
         <span class="wert" id="fleck">–</span>
@@ -55,7 +59,9 @@
         <p><b>Warum mindestens 5 Treffer?</b> Auch eine perfekt eingestellte Waffe streut. Bei wenigen Schüssen liegt die Gruppe deshalb oft zufällig etwas neben der Mitte. Groupie prüft, ob die Abweichung größer ist, als es der Zufall erklären kann – erst dann ist sie belastbar.</p>
         <p><b>Je mehr Schüsse, desto genauer</b> werden alle Werte. Zehn Schüsse sind deutlich aussagekräftiger als fünf.</p>
       </details>
-    </section>
+    </aside>
+
+    </div>
 
     <footer class="fuss">Alle Fotos und Werte bleiben auf diesem Gerät. · <span id="version"></span></footer>
     <script type="module" src="/src/main.ts"></script>

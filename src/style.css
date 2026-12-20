@@ -39,3 +39,15 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .fuss { margin-top: 18px; font-size: 13px; color: var(--grau); }
 .knopf.aktiv { background: var(--rot); color: #fff; border-color: var(--rot); }
 [hidden] { display: none !important; }
+.bereich { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.ergebnis { margin-top: 0; }
+@media (min-width: 1000px) {
+  body { max-width: 1400px; }
+  .bereich { grid-template-columns: minmax(0, 1fr) 340px; margin-top: 10px; }
+  .bereich .arbeitsflaeche { margin-top: 0; height: min(78vh, 900px); }
+  .ergebnis { position: sticky; top: 12px; }
+  .kurz { display: none; }
+}
+.kurz { margin: 8px 2px 0; font-size: 16px; font-weight: 600; }
+.kurz b { color: var(--rot); }
+.loeschknopf { position: absolute; z-index: 2; transform: translate(-50%, -130%); font: inherit; font-size: 15px; font-weight: 600; padding: 10px 14px; min-height: 44px; border-radius: 10px; border: none; background: var(--rot); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; }
