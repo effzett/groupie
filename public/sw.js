@@ -1,9 +1,11 @@
 // Groupie Service Worker: hält alle Dateien der App vor, damit sie ohne Netz läuft.
-// Strategie: erst Netz (für Aktualität), bei fehlendem Netz der Cache.
-const CACHE = 'groupie-v1';
+// Strategie „erst Speicher, dann still aktualisieren“ (stale-while-revalidate):
+// Die App startet sofort aus dem Speicher – auch bei fehlendem oder sehr schwachem Empfang –
+// und holt im Hintergrund die neueste Fassung für den nächsten Start.
+const CACHE = 'groupie-v2';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './wortmarke.svg', './favicon.svg', './icon-192.png'])).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -17,14 +19,14 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok) {
-          const kopie = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, kopie));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))),
+    caches.open(CACHE).then(async (cache) => {
+      const gespeichert = await cache.match(req, { ignoreSearch: true });
+      const ausNetz = fetch(req)
+        .then((res) => { if (res.ok) cache.put(req, res.clone()); return res; })
+        .catch(() => null);
+      if (gespeichert) { e.waitUntil(ausNetz); return gespeichert; }
+      const res = await ausNetz;
+      return res || (await cache.match('./index.html')) || Response.error();
+    }),
   );
 });
