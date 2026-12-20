@@ -73,6 +73,37 @@ $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
 
+// Modus: Bewegen (nur verschieben/zoomen) oder Setzen
+let modus: 'setzen' | 'bewegen' = 'setzen';
+function modusSetzen(m: 'setzen' | 'bewegen') {
+  modus = m;
+  $('modusSetzen').setAttribute('aria-pressed', String(m === 'setzen'));
+  $('modusBewegen').setAttribute('aria-pressed', String(m === 'bewegen'));
+  anleitungZeigen();
+}
+$('modusSetzen').onclick = () => modusSetzen('setzen');
+$('modusBewegen').onclick = () => modusSetzen('bewegen');
+
+// Rückmeldung nach jedem gesetzten Treffer, mit „Rückgängig“
+let meldungTimer = 0;
+function trefferHinzufuegen(p: Punkt) {
+  z.treffer.push(p);
+  puls = { p, t0: performance.now() };
+  pulsAnimieren();
+  $('meldungtext').textContent = `Treffer ${z.treffer.length} gesetzt`;
+  $('meldung').hidden = false;
+  clearTimeout(meldungTimer);
+  meldungTimer = window.setTimeout(() => ($('meldung').hidden = true), 3500);
+  aktualisieren();
+}
+$('meldungzurueck').onclick = () => { z.treffer.pop(); $('meldung').hidden = true; aktualisieren(); };
+let puls: { p: Punkt; t0: number } | null = null;
+const wenigBewegung = window.matchMedia('(prefers-reduced-motion: reduce)');
+function pulsAnimieren() {
+  if (wenigBewegung.matches) { puls = null; return; }
+  requestAnimationFrame(() => { zeichnen(); if (puls && performance.now() - puls.t0 < 500) pulsAnimieren(); else { puls = null; zeichnen(); } });
+}
+
 // Löschen: gesetzten Treffer antippen → Knopf „Treffer löschen“ erscheint daneben
 const loeschknopf = $<HTMLButtonElement>('loeschknopf');
 let loeschIndex = -1;
@@ -120,10 +151,12 @@ function anleitungZeigen() {
     streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
     haltepunkt: '<b>Schritt 3:</b> Tippe auf deinen <b>Haltepunkt</b> (die Mitte, auf die du gezielt hast).',
     treffer: beruehrung
-      ? 'Tippe auf jeden <b>Treffer</b> einer Serie. Für genaues Setzen Finger liegen lassen und in der Lupe nachschieben, dann loslassen. Gesetzten Treffer antippen zum Löschen. Zoomen und Verschieben mit zwei Fingern.'
+      ? 'Tippe auf jeden <b>Treffer</b> einer Serie. Für genaues Setzen Finger liegen lassen und in der Lupe nachschieben. Gesetzten Treffer antippen zum Löschen. Zum Verschieben oben links auf <b>Bewegen</b> schalten.'
       : 'Klicke auf jeden <b>Treffer</b> einer Serie. Gesetzte Treffer lassen sich ziehen; Klick auf einen Treffer bietet „Löschen“ an.',
   };
-  anleitung.innerHTML = t[z.schritt];
+  anleitung.innerHTML = modus === 'bewegen' && z.schritt !== 'foto'
+    ? '<b>Bewegen:</b> Bild mit dem Finger verschieben, mit zwei Fingern zoomen. Es werden keine Punkte gesetzt. Zum Weitermachen oben links auf <b>Setzen</b> tippen.'
+    : t[z.schritt];
   const r = document.getElementById('ringnr') as HTMLSelectElement | null;
   if (r) r.onchange = () => (z.ringNr = Number(r.value));
   const s = document.getElementById('strecke') as HTMLInputElement | null;
@@ -251,6 +284,11 @@ function zeichnen() {
       kreuz(zuPixel(e.mittelpunkt, z.kal), '#FFFFFF');
     }
   }
+  if (puls) {
+    const f = Math.min(1, (performance.now() - puls.t0) / 500);
+    ctx.beginPath(); ctx.arc(puls.p.x, puls.p.y, (8 + 30 * f) / s, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(216,67,43,${1 - f})`; ctx.lineWidth = 4 / s; ctx.stroke();
+  }
   if (lupe) lupeZeichnen(dpr);
 }
 
@@ -331,6 +369,7 @@ function aktualisieren() {
   ($('neukal') as HTMLButtonElement).disabled = !z.bild;
   ergebnisZeigen();
   kurzZeigen();
+  $('modus').hidden = !z.bild || z.schritt === 'foto';
   zeichnen();
 }
 
@@ -365,19 +404,19 @@ function antippen(p: Punkt) {
     case 'treffer': {
       const i = trefferBei(p);
       if (i >= 0) { loeschenAnbieten(i); return; }
-      z.treffer.push(p);
-      break;
+      trefferHinzufuegen(p);
+      return;
     }
   }
   aktualisieren();
 }
 
-/** Treffer, in dessen Loch der Punkt liegt (Toleranz: Lochrand, mindestens 6 Bildschirmpixel). */
+/** Treffer, in dessen Loch der Punkt liegt (Toleranz: Lochrand, mindestens 3 Bildschirmpixel). */
 function trefferBei(p: Punkt, faktor = 0.9): number {
   let best = -1, bestD = Infinity;
   z.treffer.forEach((t, i) => {
     const d = Math.hypot(t.x - p.x, t.y - p.y);
-    const grenze = Math.max(lochRadiusBild(t) * faktor, 6 / z.ansicht.s);
+    const grenze = Math.max(lochRadiusBild(t) * faktor, 3 / z.ansicht.s);
     if (d < grenze && d < bestD) { bestD = d; best = i; }
   });
   return best;
@@ -410,13 +449,13 @@ canvas.addEventListener('pointerdown', (e) => {
     const p = lokal(e);
     start = { x: p.x, y: p.y, ox: z.ansicht.ox, oy: z.ansicht.oy };
     bewegt = false;
-    if (beruehrung && setzSchritt()) {
+    if (beruehrung && setzSchritt() && modus === 'setzen') {
       // Finger: Lupe mit Fadenkreuz über dem Finger; Treffer unter dem Fadenkreuz wird mitgezogen
       const ziel = { x: p.x, y: p.y - LUPE_ABSTAND };
       lupe = { ziel, finger: p, startZiel: ziel };
       zeichnen();
     } else {
-      ziehTreffer = z.schritt === 'treffer' ? trefferBei(zuBild(p.x, p.y)) : -1;
+      ziehTreffer = z.schritt === 'treffer' && modus === 'setzen' && !beruehrung ? trefferBei(zuBild(p.x, p.y)) : -1;
     }
   } else if (zeiger.size === 2) {
     lupe = null;
@@ -461,9 +500,9 @@ canvas.addEventListener('pointerup', (e) => {
       const ziel = zuBild(l.ziel.x, l.ziel.y);
       const i = !bewegt && z.schritt === 'treffer' ? trefferBei(ziel) : -1;
       if (i >= 0) { loeschenAnbieten(i); zeichnen(); }
-      else if (z.schritt === 'treffer') { z.treffer.push(ziel); aktualisieren(); }
+      else if (z.schritt === 'treffer') trefferHinzufuegen(ziel);
       else antippen(ziel);
-    } else if (!bewegt && start) antippen(zuBild(p.x, p.y));
+    } else if (!bewegt && start && modus === 'setzen') antippen(zuBild(p.x, p.y));
     start = null; ziehTreffer = -1;
   }
 });

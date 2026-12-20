@@ -28,10 +28,17 @@
     <div class="arbeitsflaeche">
       <canvas id="bild" aria-label="Foto der Scheibe; tippen zum Setzen der Punkte"></canvas>
       <button id="loeschknopf" class="loeschknopf" hidden>Treffer löschen</button>
+      <div class="modus" id="modus" role="group" aria-label="Bedienmodus" hidden>
+        <button id="modusBewegen" class="modusknopf" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6.5 7S6 18.5 5 16l-1.6-3.5a1.4 1.4 0 0 1 2.4-1.4L7 13"/></svg>Bewegen</button>
+        <button id="modusSetzen" class="modusknopf" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Setzen</button>
+      </div>
       <div class="leer" id="leer">Fotografiere deine Scheibe möglichst gerade von vorn<br />und lade das Foto hier.</div>
     </div>
 
-    <p class="kurz" id="kurz" hidden></p>
+    <div class="statuszeile">
+      <p class="kurz" id="kurz" hidden></p>
+      <div class="meldung" id="meldung" hidden><span id="meldungtext"></span><button id="meldungzurueck">Rückgängig</button></div>
+    </div>
     <section class="werkzeuge">
       <button id="rueckgaengig" class="knopf">Letzten Treffer entfernen</button>
       <button id="alleweg" class="knopf">Alle Treffer löschen</button>
