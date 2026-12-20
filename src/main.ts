@@ -18,7 +18,7 @@ const KALIBER: { name: string; mm: number }[] = [
 type Schritt = 'foto' | 'mitte' | 'ring' | 'streckeA' | 'streckeB' | 'treffer';
 
 const z = {
-  bild: null as HTMLImageElement | null,
+  bild: null as HTMLCanvasElement | null,
   scheibe: SCHEIBEN[0] as Scheibe,
   kaliberMm: KALIBER[0].mm,
   schritt: 'foto' as Schritt,
@@ -56,8 +56,10 @@ $<HTMLInputElement>('foto').onchange = (e) => {
   const datei = (e.target as HTMLInputElement).files?.[0];
   if (!datei) return;
   const img = new Image();
+  img.onerror = () => meldung('Das Foto konnte nicht geöffnet werden. Bitte ein JPEG- oder PNG-Foto wählen.');
   img.onload = () => {
-    z.bild = img;
+    z.bild = verkleinert(img);
+    URL.revokeObjectURL(img.src);
     z.treffer = [];
     $('leer').hidden = true;
     einpassen();
@@ -97,6 +99,21 @@ function anleitungZeigen() {
   if (s) s.onchange = () => (z.streckeMm = Number(s.value) || 100);
 }
 
+// ---------- Hilfen ----------
+const MAX_KANTE = 3000; // größere Fotos werden verkleinert (reicht für ~0,2 mm je Pixel)
+function verkleinert(img: HTMLImageElement): HTMLCanvasElement {
+  const f = Math.min(1, MAX_KANTE / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * f);
+  c.height = Math.round(img.naturalHeight * f);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+function meldung(text: string) {
+  anleitung.innerHTML = `<b>Hinweis:</b> ${text}`;
+}
+window.addEventListener('error', () => meldung('Es ist ein Fehler aufgetreten. Bitte die Seite neu laden.'));
+
 // ---------- Ansicht ----------
 function groesseAnpassen() {
   const dpr = window.devicePixelRatio || 1;
@@ -108,12 +125,18 @@ function groesseAnpassen() {
 function einpassen() {
   if (!z.bild) return;
   const r = canvas.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return;
   const s = Math.min(r.width / z.bild.width, r.height / z.bild.height);
   z.ansicht = { s, ox: (r.width - z.bild.width * s) / 2, oy: (r.height - z.bild.height * s) / 2 };
 }
 const zuBild = (bx: number, by: number): Punkt => ({ x: (bx - z.ansicht.ox) / z.ansicht.s, y: (by - z.ansicht.oy) / z.ansicht.s });
 
+function ansichtGueltig(): boolean {
+  const a = z.ansicht;
+  return Number.isFinite(a.s) && a.s > 0 && Number.isFinite(a.ox) && Number.isFinite(a.oy);
+}
 function zoomen(faktor: number, um: Punkt) {
+  if (!Number.isFinite(faktor) || faktor <= 0) return;
   const a = z.ansicht;
   const s = Math.min(40, Math.max(0.02, a.s * faktor));
   const f = s / a.s;
@@ -129,6 +152,7 @@ function zeichnen() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!z.bild) return;
+  if (!ansichtGueltig()) einpassen();
   const { s, ox, oy } = z.ansicht;
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
   ctx.drawImage(z.bild, 0, 0);
@@ -279,6 +303,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (zeiger.size === 2 && pinch) {
     const [a, b] = [...zeiger.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch.d < 10 || d < 10) return;
     const s = Math.min(40, Math.max(0.02, pinch.s * (d / pinch.d)));
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     z.ansicht.s = s;
@@ -304,7 +329,9 @@ const ende = (e: PointerEvent) => {
   }
 };
 canvas.addEventListener('pointerup', ende);
-canvas.addEventListener('pointercancel', (e) => { zeiger.delete(e.pointerId); pinch = null; start = null; });
+canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; });
+canvas.addEventListener('lostpointercapture', (e) => { zeiger.delete(e.pointerId); if (zeiger.size < 2) pinch = null; });
+$('einpassen').onclick = () => { einpassen(); zeichnen(); };
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoomen(Math.exp(-e.deltaY * 0.0015), { x: e.clientX - r.left, y: e.clientY - r.top }); }, { passive: false });
 
 new ResizeObserver(groesseAnpassen).observe(canvas);
