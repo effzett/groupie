@@ -1,3 +1,4 @@
+import { PNG_SCHLUESSEL, pngMitText } from './ergebnisformat';
 /** Erzeugt ein teilbares Ergebnisbild (PNG, 1080 × 1350) und teilt bzw. lädt es herunter. */
 export interface Teildaten {
   bild: HTMLCanvasElement;
@@ -9,6 +10,8 @@ export interface Teildaten {
   zeilen: { etikett: string; wert: string }[];
   fleck: string;
   titel: string;
+  /** Maschinenlesbare Daten (JSON), werden unsichtbar ins PNG eingebettet. */
+  daten?: string;
 }
 
 const B = 1080, H = 1350, KOPF = 110, BILD = 900;
@@ -64,7 +67,10 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
     g.fillText(z.wert, 560, y + 38);
     y += 86;
   }
-  return new Promise((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error('Bild konnte nicht erzeugt werden'))), 'image/png'));
+  const blob = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error('Bild konnte nicht erzeugt werden'))), 'image/png'));
+  if (!d.daten) return blob;
+  const png = new Uint8Array(await blob.arrayBuffer());
+  return new Blob([pngMitText(png, PNG_SCHLUESSEL, d.daten) as BlobPart], { type: 'image/png' });
 }
 
 /** Teilt über das Teilen-Menü des Geräts; sonst Download. Gibt zurück, was passiert ist. */

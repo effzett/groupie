@@ -7,6 +7,7 @@ import {
 } from './auswertung';
 import { MIN_TREFFER_LAGE, type Punkt } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
+import { ergebnisDaten } from './ergebnisformat';
 
 // ---------- Daten ----------
 const KALIBER: { name: string; mm: number }[] = [
@@ -369,6 +370,11 @@ function kurzZeigen() {
 }
 
 // ---------- Teilen ----------
+function isoMitZone(d: Date): string {
+  const o = -d.getTimezoneOffset(), v = o >= 0 ? '+' : '-', a = Math.abs(o);
+  const zwei = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}T${zwei(d.getHours())}:${zwei(d.getMinutes())}:${zwei(d.getSeconds())}${v}${zwei(Math.floor(a / 60))}:${zwei(a % 60)}`;
+}
 async function ergebnisTeilen() {
   if (!z.kal || !z.bild || !z.treffer.length) return;
   const kal = z.kal;
@@ -390,6 +396,18 @@ async function ergebnisTeilen() {
       overlay: (g, s) => overlayZeichnen(g, s),
       zeilen, fleck: e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : '–',
       titel: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
+      daten: JSON.stringify(ergebnisDaten({
+        app: APP_VERSION, zeit: isoMitZone(new Date()),
+        scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien },
+        kaliberMm: z.kaliberMm,
+        treffer: z.treffer.map((p) => zuMm(p, kal)),
+        auswertung: {
+          anzahl: e.anzahl,
+          fleckMm: e.fleckDurchmesser !== null ? Math.round(e.fleckDurchmesser * 10) / 10 : null,
+          ringe: e.ringSumme,
+          mittelpunktMm: e.mittelpunkt ? [Math.round(e.mittelpunkt.x * 10) / 10, Math.round(e.mittelpunkt.y * 10) / 10] : null,
+        },
+      })),
     });
     const name = `groupie-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
     const ergebnis = await teilen(blob, name);

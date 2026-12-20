@@ -1,0 +1,61 @@
+# Groupie-Ergebnisformat
+
+Ergebnisbilder, die Groupie über „Ergebnis teilen“ erzeugt, enthalten neben dem sichtbaren Bild
+die Rohdaten der Auswertung in maschinenlesbarer Form. Damit können spätere Programme
+(eine eigenständige App, eine Vereinsauswertung, ein Verlauf) Bilder wieder einlesen.
+
+## Ablage im Bild
+
+- Dateiformat: PNG
+- Ablage: ein `iTXt`-Block (unkomprimiert, UTF-8) mit dem Schlüsselwort **`groupie`**
+- Inhalt: ein JSON-Objekt (siehe unten)
+
+Hinweis: Messenger wie WhatsApp wandeln Bilder oft in JPEG um und entfernen dabei solche Blöcke.
+AirDrop, Mail, „In Dateien sichern“ und die Fotos-App erhalten sie in der Regel.
+
+## Versionierung
+
+- `format` ist immer `"groupie-ergebnis"`.
+- `version` ist eine ganze Zahl. Sie wird erhöht, sobald sich Bedeutung oder Pflichtfelder ändern.
+- Neue, optionale Felder dürfen ohne Versionssprung ergänzt werden; Leser müssen unbekannte Felder ignorieren.
+- Leser müssen eine ihnen unbekannte `version` erkennen und melden, statt sie falsch zu deuten.
+
+## Version 1
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `format` | Text | immer `"groupie-ergebnis"` |
+| `version` | Zahl | `1` |
+| `app` | Text | Version der Groupie-App, die das Bild erzeugt hat |
+| `zeit` | Text | Zeitpunkt der Erzeugung, ISO 8601 mit Zeitzone, z. B. `2026-12-20T23:30:00+01:00` |
+| `scheibe.id` | Text | Kennung der Scheibe, z. B. `bds-9`, `frei` |
+| `scheibe.name` | Text | Anzeigename |
+| `scheibe.ringRadienMm` | Zahlen | Außenradien der Ringe 10, 9, …, 1 in mm; leer bei freier Scheibe |
+| `kaliberMm` | Zahl | Geschossdurchmesser in mm (für die Ringwertung) |
+| `treffer` | Liste von `[x, y]` | Trefferpositionen in mm, auf 0,1 mm gerundet |
+| `auswertung.anzahl` | Zahl | Anzahl Treffer |
+| `auswertung.fleckMm` | Zahl/null | Durchmesser des Flecks (2 × CEP50) in mm |
+| `auswertung.ringe` | Zahl/null | Ringsumme |
+| `auswertung.mittelpunktMm` | `[x, y]`/null | Mittelpunkt der Gruppe in mm |
+
+**Koordinaten:** Ursprung ist die Scheibenmitte; `x` positiv nach rechts, `y` positiv nach oben
+(12 Uhr), jeweils so, wie der Schütze auf die Scheibe blickt. Perspektive und Drehung des Fotos
+sind bereits herausgerechnet.
+
+**Maßgeblich** sind `scheibe`, `kaliberMm` und `treffer`. Die Werte unter `auswertung` sind zur
+Information beigefügt und lassen sich aus den Treffern jederzeit neu berechnen.
+
+### Beispiel
+
+```json
+{
+  "format": "groupie-ergebnis",
+  "version": 1,
+  "app": "0.9.0",
+  "zeit": "2026-12-20T23:30:00+01:00",
+  "scheibe": { "id": "bds-9", "name": "BDS Nr. 9", "ringRadienMm": [25, 50, 75, 100, 125, 150, 175, 200, 225, 250] },
+  "kaliberMm": 9,
+  "treffer": [[12.3, -4.1], [20.5, -11.0]],
+  "auswertung": { "anzahl": 2, "fleckMm": 21.3, "ringe": 20, "mittelpunktMm": [16.4, -7.6] }
+}
+```
