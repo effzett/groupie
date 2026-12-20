@@ -1,18 +1,41 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap');
-
 :root {
   --rot: #D8432B;
   --anthrazit: #17181C;
   --creme: #F4EFE6;
   --grau: #5F594F;
-  color-scheme: light;
-  font-family: Inter, system-ui, sans-serif;
+  --linie: #D9D3C7;
+  font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   background: var(--creme);
   color: var(--anthrazit);
 }
-body { margin: 0; }
-.kopf { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 24px; text-align: center; }
-.wortmarke { display: flex; align-items: center; font-family: 'Archivo Black', Inter, sans-serif; font-size: clamp(48px, 12vw, 96px); line-height: 1; margin: 0; font-weight: 400; }
-.wortmarke img { width: 0.75em; height: 0.75em; margin: 0.1em 0.03em 0; }
-.motto { margin: 0; color: var(--grau); font-size: 18px; }
-.hinweis { margin: 24px 0 0; font-size: 14px; color: var(--grau); }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1100px; padding: 12px 14px 24px; }
+.kopf { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 6px 0 10px; }
+.wortmarke { height: 34px; width: auto; }
+.motto { color: var(--grau); font-size: 14px; }
+.leiste, .werkzeuge { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.leiste label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+select, input[type=number] { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linie); background: #fff; color: inherit; min-height: 44px; }
+input[type=number] { width: 7em; }
+.knopf { font: inherit; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--linie); background: #fff; color: var(--anthrazit); cursor: pointer; }
+.knopf.haupt { background: var(--anthrazit); color: var(--creme); border-color: var(--anthrazit); font-weight: 600; }
+.knopf:disabled { opacity: .45; cursor: default; }
+.anleitung { background: var(--anthrazit); color: var(--creme); border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.6; }
+.anleitung b { color: #FFB4A6; }
+.anleitung select, .anleitung input { min-height: 38px; padding: 4px 8px; }
+.arbeitsflaeche { position: relative; margin-top: 10px; background: #2A2C33; border-radius: 12px; overflow: hidden; height: min(70vh, 720px); touch-action: none; }
+canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.leer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #C9C3B8; padding: 20px; line-height: 1.5; pointer-events: none; }
+.ergebnis { margin-top: 12px; background: #fff; border-radius: 14px; padding: 16px; }
+.fleck { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--linie); }
+.etikett { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--grau); }
+.fleck .wert { font-size: 44px; font-weight: 800; color: var(--rot); line-height: 1.1; }
+.erkl { font-size: 14px; color: var(--grau); }
+.zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 12px 0; }
+.zahlen div { display: flex; flex-direction: column; gap: 2px; font-size: 20px; font-weight: 700; }
+.lagehinweis { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--creme); font-size: 15px; line-height: 1.45; }
+.info { margin-top: 12px; font-size: 15px; line-height: 1.55; }
+.info summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.fuss { margin-top: 18px; font-size: 13px; color: var(--grau); }
+.knopf.aktiv { background: var(--rot); color: #fff; border-color: var(--rot); }
+[hidden] { display: none !important; }

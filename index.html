@@ -2,13 +2,61 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#17181C" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>Groupie – Hauptsache, die Gruppe stimmt.</title>
   </head>
   <body>
-    <div id="app"></div>
+    <header class="kopf">
+      <img class="wortmarke" src="./wortmarke.svg" alt="Groupie" />
+      <span class="motto">Hauptsache, die Gruppe stimmt.</span>
+    </header>
+
+    <section class="leiste">
+      <label>Scheibe <select id="scheibe"></select></label>
+      <label>Kaliber <select id="kaliber"></select></label>
+      <label class="knopf haupt">Foto wählen<input id="foto" type="file" accept="image/*" hidden /></label>
+    </section>
+
+    <section class="anleitung" id="anleitung" aria-live="polite"></section>
+
+    <div class="arbeitsflaeche">
+      <canvas id="bild" aria-label="Foto der Scheibe; tippen zum Setzen der Punkte"></canvas>
+      <div class="leer" id="leer">Fotografiere deine Scheibe möglichst gerade von vorn<br />und lade das Foto hier.</div>
+    </div>
+
+    <section class="werkzeuge">
+      <button id="rueckgaengig" class="knopf">Letzten Treffer entfernen</button>
+      <button id="entfernen" class="knopf">Treffer entfernen</button>
+      <button id="alleweg" class="knopf">Alle Treffer löschen</button>
+      <button id="neukal" class="knopf">Neu kalibrieren</button>
+    </section>
+
+    <section class="ergebnis" id="ergebnis" hidden>
+      <div class="fleck">
+        <span class="etikett">Dein Fleck</span>
+        <span class="wert" id="fleck">–</span>
+        <span class="erkl">Durchmesser des Kreises, in dem die Hälfte deiner Schüsse liegt</span>
+      </div>
+      <div class="zahlen">
+        <div><span class="etikett">Treffer</span><span id="anzahl">0</span></div>
+        <div id="ringbox"><span class="etikett">Ringe</span><span id="ringe">–</span></div>
+        <div><span class="etikett">Lage der Gruppe</span><span id="lage">–</span></div>
+      </div>
+      <p class="lagehinweis" id="lagehinweis"></p>
+      <details class="info">
+        <summary>Was bedeuten diese Werte?</summary>
+        <p><b>Dein Fleck</b> beschreibt, wie eng deine Schüsse beieinander liegen – unabhängig davon, wo auf der Scheibe. Er ist der Durchmesser eines Kreises um die Mitte deiner Gruppe, in dem auf Dauer die Hälfte deiner Schüsse landet. Je kleiner, desto besser. Das ist der Wert, an dem man mit Training arbeitet.</p>
+        <p><b>Lage der Gruppe</b> sagt, wie weit die Mitte deiner Gruppe von der Scheibenmitte entfernt ist. Die Lage hängt vor allem von der Einstellung der Visierung ab.</p>
+        <p><b>Warum mindestens 5 Treffer?</b> Auch eine perfekt eingestellte Waffe streut. Bei wenigen Schüssen liegt die Gruppe deshalb oft zufällig etwas neben der Mitte. Groupie prüft, ob die Abweichung größer ist, als es der Zufall erklären kann – erst dann ist sie belastbar.</p>
+        <p><b>Je mehr Schüsse, desto genauer</b> werden alle Werte. Zehn Schüsse sind deutlich aussagekräftiger als fünf.</p>
+      </details>
+    </section>
+
+    <footer class="fuss">Alle Fotos und Werte bleiben auf diesem Gerät. · <span id="version"></span></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
