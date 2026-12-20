@@ -228,6 +228,32 @@ function aufScheibe() {
   z.ansicht.s = Math.min(r.width, r.height) / (2 * R * 1.08);
   verankern(mitte, { x: r.width / 2, y: r.height / 2 });
 }
+/** Hält die Ansicht in vernünftigen Grenzen: nicht kleiner als halbe Einpassgröße, Bild bleibt sichtbar. */
+function begrenzen() {
+  if (!z.bild) return;
+  const r = canvas.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return;
+  const a = z.ansicht;
+  const c = Math.abs(Math.cos(a.w)), sn = Math.abs(Math.sin(a.w));
+  const bw = z.bild.width * c + z.bild.height * sn, bh = z.bild.width * sn + z.bild.height * c;
+  const minS = 0.5 * Math.min(r.width / bw, r.height / bh);
+  if (a.s < minS) {
+    const mitte = zuBild(r.width / 2, r.height / 2);
+    a.s = minS;
+    verankern(mitte, { x: r.width / 2, y: r.height / 2 });
+  }
+  // Bildecken auf dem Schirm
+  const ecken = [[0, 0], [z.bild.width, 0], [0, z.bild.height], [z.bild.width, z.bild.height]].map(([x, y]) => {
+    const d = dreh({ x, y }, a.w); return { x: a.ox + d.x * a.s, y: a.oy + d.y * a.s };
+  });
+  const minX = Math.min(...ecken.map((e) => e.x)), maxX = Math.max(...ecken.map((e) => e.x));
+  const minY = Math.min(...ecken.map((e) => e.y)), maxY = Math.max(...ecken.map((e) => e.y));
+  const rand = Math.min(120, r.width / 3, r.height / 3); // so viel Bild bleibt mindestens sichtbar
+  if (maxX < rand) a.ox += rand - maxX;
+  if (minX > r.width - rand) a.ox -= minX - (r.width - rand);
+  if (maxY < rand) a.oy += rand - maxY;
+  if (minY > r.height - rand) a.oy -= minY - (r.height - rand);
+}
 function ansichtGueltig(): boolean {
   const a = z.ansicht;
   return Number.isFinite(a.s) && a.s > 0 && Number.isFinite(a.ox) && Number.isFinite(a.oy) && Number.isFinite(a.w);
@@ -238,6 +264,7 @@ function zoomen(faktor: number, um: Punkt) {
   const bild = zuBild(um.x, um.y);
   z.ansicht.s = Math.min(40, Math.max(0.02, z.ansicht.s * faktor));
   verankern(bild, um);
+  begrenzen();
   zeichnen();
 }
 /** Anzeige so drehen, dass 12 Uhr oben ist. */
@@ -583,6 +610,7 @@ canvas.addEventListener('pointermove', (e) => {
     if (pinch.d < 10 || d < 10) return;
     z.ansicht.s = Math.min(40, Math.max(0.02, pinch.s * (d / pinch.d)));
     verankern(pinch.bild, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    begrenzen();
     zeichnen();
   } else if (zeiger.size === 1 && lupe) {
     const p = lokal(e);
@@ -594,7 +622,7 @@ canvas.addEventListener('pointermove', (e) => {
     if (!bewegt && Math.hypot(p.x - start.x, p.y - start.y) > 6) bewegt = true;
     if (!bewegt) return;
     if (ziehTreffer >= 0) { z.treffer[ziehTreffer] = zuBild(p.x, p.y); aktualisieren(); }
-    else { z.ansicht.ox = start.ox + p.x - start.x; z.ansicht.oy = start.oy + p.y - start.y; zeichnen(); }
+    else { z.ansicht.ox = start.ox + p.x - start.x; z.ansicht.oy = start.oy + p.y - start.y; begrenzen(); zeichnen(); }
   }
 });
 canvas.addEventListener('pointerup', (e) => {
@@ -602,6 +630,7 @@ canvas.addEventListener('pointerup', (e) => {
   const p = lokal(e);
   zeiger.delete(e.pointerId);
   if (zeiger.size < 2) pinch = null;
+  if (zeiger.size === 1) nachZweiFingern();
   if (zeiger.size === 0) {
     if (lupe) {
       const l = lupe; lupe = null;
@@ -616,7 +645,17 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; lupe = null; zeichnen(); });
-canvas.addEventListener('lostpointercapture', (e) => { zeiger.delete(e.pointerId); if (zeiger.size < 2) pinch = null; });
+canvas.addEventListener('lostpointercapture', (e) => {
+  if (!zeiger.delete(e.pointerId)) return;
+  if (zeiger.size < 2) pinch = null;
+  if (zeiger.size === 1) nachZweiFingern();
+});
+/** Ein Finger einer Zwei-Finger-Geste ist weg: ab hier vom aktuellen Stand aus weiter verschieben. */
+function nachZweiFingern() {
+  const [rest] = [...zeiger.values()];
+  start = { x: rest.x, y: rest.y, ox: z.ansicht.ox, oy: z.ansicht.oy };
+  bewegt = true; ziehTreffer = -1; lupe = null;
+}
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   const r = canvas.getBoundingClientRect();
