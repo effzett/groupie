@@ -259,8 +259,14 @@ function lupeZeichnen(dpr: number) {
   if (!lupe || !z.bild) return;
   const R = 70, V = 3; // Radius (CSS-px), Vergrößerung gegenüber der Ansicht
   const rect = canvas.getBoundingClientRect();
-  const links = lupe.ziel.x > rect.width / 2;
-  const mx = links ? R + 12 : rect.width - R - 12, my = R + 12;
+  // Sichtbarer Teil des Canvas (Seite kann gescrollt sein)
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const oben = Math.max(0, -rect.top), unten = Math.min(rect.height, vh - rect.top);
+  const abstand = R + 50; // Lupe neben/über dem Finger, nicht darunter
+  const mx = Math.min(rect.width - R - 8, Math.max(R + 8, lupe.ziel.x));
+  let my = lupe.ziel.y - abstand;
+  if (my - R < oben + 8) my = lupe.ziel.y + abstand; // kein Platz darüber → darunter
+  my = Math.min(unten - R - 8, Math.max(oben + R + 8, my));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.save();
   ctx.beginPath(); ctx.arc(mx, my, R, 0, Math.PI * 2); ctx.closePath();
@@ -471,6 +477,10 @@ canvas.addEventListener('wheel', (e) => {
 $('einpassen').onclick = () => { if (z.kal) aufScheibe(); else einpassen(); zeichnen(); };
 
 new ResizeObserver(groesseAnpassen).observe(canvas);
+// iOS: Kontextmenü und Bild-Ziehen beim langen Drücken unterbinden
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener('dragstart', (e) => e.preventDefault());
 aktualisieren();
 
 // ---------- Offline ----------
