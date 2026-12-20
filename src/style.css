@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap');
+
+:root {
+  --rot: #D8432B;
+  --anthrazit: #17181C;
+  --creme: #F4EFE6;
+  --grau: #5F594F;
+  color-scheme: light;
+  font-family: Inter, system-ui, sans-serif;
+  background: var(--creme);
+  color: var(--anthrazit);
+}
+body { margin: 0; }
+.kopf { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 24px; text-align: center; }
+.wortmarke { display: flex; align-items: center; font-family: 'Archivo Black', Inter, sans-serif; font-size: clamp(48px, 12vw, 96px); line-height: 1; margin: 0; font-weight: 400; }
+.wortmarke img { width: 0.75em; height: 0.75em; margin: 0.1em 0.03em 0; }
+.motto { margin: 0; color: var(--grau); font-size: 18px; }
+.hinweis { margin: 24px 0 0; font-size: 14px; color: var(--grau); }
