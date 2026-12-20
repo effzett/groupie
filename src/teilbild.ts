@@ -1,3 +1,4 @@
+import qrcode from 'qrcode-generator';
 import { PNG_SCHLUESSEL, pngMitText } from './ergebnisformat';
 /** Erzeugt ein teilbares Ergebnisbild (PNG, 1080 × 1350) und teilt bzw. lädt es herunter. */
 export interface Teildaten {
@@ -12,6 +13,8 @@ export interface Teildaten {
   titel: string;
   /** Maschinenlesbare Daten (JSON), werden unsichtbar ins PNG eingebettet. */
   daten?: string;
+  /** Kurzform für den QR-Code (QR-Alphanumerik) oder null. */
+  qr?: string | null;
 }
 
 const B = 1080, H = 1350, KOPF = 110, BILD = 900;
@@ -62,10 +65,25 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
   let y = y0 + 52;
   for (const z of d.zeilen) {
     g.fillStyle = '#5F594F'; g.font = '600 22px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-    g.fillText(z.etikett.toUpperCase(), 560, y);
-    g.fillStyle = '#17181C'; g.font = '700 32px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-    g.fillText(z.wert, 560, y + 38);
+    g.fillText(z.etikett.toUpperCase(), 450, y);
+    g.fillStyle = '#17181C'; g.font = '700 28px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    g.fillText(z.wert, 450, y + 38);
     y += 86;
+  }
+  // QR-Code unten rechts (260 × 260 inkl. Ruhezone, Fehlerkorrektur Q)
+  if (d.qr) {
+    const q = qrcode(0, 'Q');
+    q.addData(d.qr, 'Alphanumeric');
+    q.make();
+    const n = q.getModuleCount();
+    const feld = 260, modul = Math.floor(feld / (n + 8));
+    if (modul >= 4) {
+      const x0 = B - 24 - feld, yq = y0 + 8;
+      g.fillStyle = '#FFFFFF'; g.fillRect(x0, yq, feld, feld);
+      const rand = Math.round((feld - n * modul) / 2);
+      g.fillStyle = '#000000';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x0 + rand + c * modul, yq + rand + r * modul, modul, modul);
+    }
   }
   const blob = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error('Bild konnte nicht erzeugt werden'))), 'image/png'));
   if (!d.daten) return blob;

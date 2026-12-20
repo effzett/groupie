@@ -26,3 +26,25 @@ describe('Ergebnisformat im PNG', () => {
     expect(ergebnisAusPng(PNG)).toBeNull();
   });
 });
+
+import { qrKurzform, qrLesen } from './ergebnisformat';
+describe('QR-Kurzform', () => {
+  const d = ergebnisDaten({
+    app: '0.9.1', zeit: '2026-12-20T23:30:00+01:00',
+    scheibe: { id: 'bds-9', name: 'BDS Nr. 9', ringRadienMm: [] }, kaliberMm: 9,
+    treffer: [{ x: 12.34, y: -4.06 }, { x: -299.9, y: 250 }, { x: 0, y: 0 }],
+    auswertung: { anzahl: 3, fleckMm: null, ringe: null, mittelpunktMm: null },
+  });
+  it('nur QR-Alphanumerik-Zeichen und rund zurück', () => {
+    const k = qrKurzform(d)!;
+    expect(k).toMatch(/^[0-9A-Z $%*+\-./:]+$/);
+    expect(k.startsWith('GR1/BDS-9/90/2612202330/')).toBe(true);
+    const z = qrLesen(k)!;
+    expect(z.kaliberMm).toBe(9);
+    expect(z.treffer).toEqual([[12.3, -4.1], [-299.9, 250], [0, 0]]);
+  });
+  it('mehr als 30 Treffer: kein QR-Code', () => {
+    const viele = { ...d, treffer: Array.from({ length: 31 }, () => [1, 1] as [number, number]) };
+    expect(qrKurzform(viele)).toBeNull();
+  });
+});

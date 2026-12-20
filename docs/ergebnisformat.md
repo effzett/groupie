@@ -59,3 +59,30 @@ Information beigefügt und lassen sich aus den Treffern jederzeit neu berechnen.
   "auswertung": { "anzahl": 2, "fleckMm": 21.3, "ringe": 20, "mittelpunktMm": [16.4, -7.6] }
 }
 ```
+
+## QR-Code (Kurzform)
+
+Zusätzlich enthält das Ergebnisbild unten rechts einen QR-Code mit einer Kurzform der Daten.
+Er übersteht anders als der PNG-Block auch Messenger (JPEG-Umwandlung), Screenshots und Ausdrucke.
+
+- Fehlerkorrektur: Stufe **Q** (ca. 25 %)
+- Kodierung: QR-Alphanumerik (`0-9 A-Z $%*+-./:` und Leerzeichen)
+- Feld: 260 × 260 px inklusive 4 Module Ruhezone, mindestens 4 px je Modul
+- Nur bis **30 Treffer**; bei mehr Treffern entfällt der QR-Code (der PNG-Block bleibt)
+
+Aufbau, Teile durch `/` getrennt:
+
+```
+GR1/<SCHEIBE>/<KALIBER>/<JJMMTTHHMM>/<TREFFER>
+```
+
+| Teil | Bedeutung |
+|---|---|
+| `GR1` | Kennung und Version 1 der Kurzform |
+| `SCHEIBE` | Scheiben-ID in Großbuchstaben, z. B. `BDS-9`, `FREI` |
+| `KALIBER` | Geschossdurchmesser in 0,1 mm, z. B. `90` = 9,0 mm |
+| `JJMMTTHHMM` | lokale Zeit des Erzeugers |
+| `TREFFER` | je Treffer 6 Zeichen: x und y jeweils als 3-stellige Basis-36-Zahl von (Wert in 0,1 mm + 3000); Bereich ±300 mm |
+
+Beispiel: `GR1/BDS-9/90/2612202330/2BX2DR…` – der erste Treffer `2BX2DR` ist
+x = (36²·2 + 36·11 + 33 − 3000)/10 und y entsprechend.

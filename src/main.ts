@@ -7,7 +7,7 @@ import {
 } from './auswertung';
 import { MIN_TREFFER_LAGE, type Punkt } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
-import { ergebnisDaten } from './ergebnisformat';
+import { ergebnisDaten, qrKurzform } from './ergebnisformat';
 
 // ---------- Daten ----------
 const KALIBER: { name: string; mm: number }[] = [
@@ -396,7 +396,7 @@ async function ergebnisTeilen() {
       overlay: (g, s) => overlayZeichnen(g, s),
       zeilen, fleck: e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : '–',
       titel: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
-      daten: JSON.stringify(ergebnisDaten({
+      ...((): { daten: string; qr: string | null } => { const dat = ergebnisDaten({
         app: APP_VERSION, zeit: isoMitZone(new Date()),
         scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien },
         kaliberMm: z.kaliberMm,
@@ -407,7 +407,7 @@ async function ergebnisTeilen() {
           ringe: e.ringSumme,
           mittelpunktMm: e.mittelpunkt ? [Math.round(e.mittelpunkt.x * 10) / 10, Math.round(e.mittelpunkt.y * 10) / 10] : null,
         },
-      })),
+      }); return { daten: JSON.stringify(dat), qr: qrKurzform(dat) }; })(),
     });
     const name = `groupie-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
     const ergebnis = await teilen(blob, name);

@@ -88,3 +88,42 @@ export function ergebnisAusPng(png: Uint8Array): ErgebnisV1 | null {
   if (d.version !== 1) throw new Error(`Unbekannte Formatversion ${d.version}`);
   return d as ErgebnisV1;
 }
+
+// ---------- Kurzform für den QR-Code (QR-Alphanumerik: 0-9 A-Z $%*+-./: und Leerzeichen) ----------
+/**
+ * Aufbau: GR1/<SCHEIBE>/<KALIBER>/<JJMMTTHHMM>/<TREFFER>
+ *  - SCHEIBE: Scheiben-ID in Großbuchstaben, z. B. BDS-9, FREI
+ *  - KALIBER: Geschossdurchmesser in 0,1 mm, z. B. 90 = 9,0 mm
+ *  - Zeit: lokale Zeit des Erzeugers, 10 Ziffern
+ *  - TREFFER: je Treffer 6 Zeichen Basis 36: x und y in 0,1 mm, jeweils + 3000 (Bereich ±300 mm)
+ */
+export const QR_PRAEFIX = 'GR1';
+export const QR_MAX_TREFFER = 30;
+const B36 = 36 ** 3;
+
+function zahl36(v: number): string {
+  const n = Math.min(B36 - 1, Math.max(0, Math.round(v * 10) + 3000));
+  return n.toString(36).toUpperCase().padStart(3, '0');
+}
+
+export function qrKurzform(d: ErgebnisV1): string | null {
+  if (d.treffer.length > QR_MAX_TREFFER) return null;
+  const z = d.zeit; // 2026-12-20T23:30:00+01:00
+  const zeit = z.slice(2, 4) + z.slice(5, 7) + z.slice(8, 10) + z.slice(11, 13) + z.slice(14, 16);
+  const scheibe = d.scheibe.id.toUpperCase().replace(/[^0-9A-Z-]/g, '');
+  const treffer = d.treffer.map(([x, y]) => zahl36(x) + zahl36(y)).join('');
+  return `${QR_PRAEFIX}/${scheibe}/${Math.round(d.kaliberMm * 10)}/${zeit}/${treffer}`;
+}
+
+/** Liest die Kurzform zurück (für spätere Programme und Tests). */
+export function qrLesen(text: string): { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][] } | null {
+  const teile = text.split('/');
+  if (teile.length !== 5 || teile[0] !== QR_PRAEFIX) return null;
+  const [, scheibe, kal, zeit, t] = teile;
+  const treffer: [number, number][] = [];
+  for (let i = 0; i + 6 <= t.length; i += 6) {
+    const w = (s: string) => (parseInt(s, 36) - 3000) / 10;
+    treffer.push([w(t.slice(i, i + 3)), w(t.slice(i + 3, i + 6))]);
+  }
+  return { scheibe: scheibe.toLowerCase(), kaliberMm: Number(kal) / 10, zeit, treffer };
+}
