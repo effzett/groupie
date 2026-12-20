@@ -575,11 +575,13 @@ function zuSchirmLokal(p: Punkt): Punkt {
 
 canvas.addEventListener('pointerdown', (e) => {
   if (!z.bild) return;
+  // Erster Finger einer neuen Berührung: eventuell hängengebliebene Zeiger verwerfen
+  if (e.isPrimary || zeiger.size >= 2) { zeiger.clear(); pinch = null; lupe = null; start = null; }
   loeschenAbbrechen();
   const war = beruehrung;
   beruehrung = e.pointerType === 'touch';
   if (war !== beruehrung) anleitungZeigen();
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ }
   zeiger.set(e.pointerId, lokal(e));
   if (zeiger.size === 1) {
     const p = lokal(e);
@@ -667,6 +669,16 @@ new ResizeObserver(groesseAnpassen).observe(canvas);
 // iOS: Kontextmenü und Bild-Ziehen beim langen Drücken unterbinden
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+// Sicherheitsnetz: Meldet das Gerät „kein Finger mehr auf dem Bild“, Zeigerzustand aufräumen,
+// falls ein pointerup verloren ging (sonst würde der nächste Finger als zweiter gezählt).
+const fingerWeg = (e: TouchEvent) => {
+  if (e.touches.length > 0) return;
+  setTimeout(() => {
+    if (zeiger.size || pinch || lupe) { zeiger.clear(); pinch = null; lupe = null; start = null; ziehTreffer = -1; zeichnen(); }
+  }, 0);
+};
+canvas.addEventListener('touchend', fingerWeg);
+canvas.addEventListener('touchcancel', fingerWeg);
 canvas.addEventListener('dragstart', (e) => e.preventDefault());
 aktualisieren();
 
