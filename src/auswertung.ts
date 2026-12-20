@@ -1,41 +1,66 @@
 import { cep, lageBewertung, mittelpunkt, ringe, sigma, type Punkt } from './stats';
 import type { Scheibe } from './scheiben';
+import { abbilden, homographie, invertieren, type Matrix3 } from './geometrie';
 
 /**
- * Kalibrierung: Bildpunkt der Scheibenmitte, Maßstab (mm je Bildpixel) und
- * Richtung „oben“ (12 Uhr) als Einheitsvektor in Bildkoordinaten (y nach unten).
- * Ohne `oben` gilt der obere Bildrand als oben.
+ * Kalibrierung als projektive Abbildung Bildpixel → mm (und zurück).
+ * mm: x nach rechts, y nach oben (12 Uhr), Ursprung = Scheibenmitte.
+ * Gleicht Drehung, Maßstab und Schräglage (Perspektive) aus.
  */
 export interface Kalibrierung {
-  mitte: Punkt;
-  mmProPixel: number;
-  oben?: Punkt;
+  H: Matrix3; // Bild → mm
+  Hinv: Matrix3; // mm → Bild
 }
 
-const OBEN_STANDARD: Punkt = { x: 0, y: -1 };
-
-/** Bildpixel → mm relativ zur Mitte; x nach rechts, y nach oben (bezogen auf 12 Uhr). */
 export function zuMm(p: Punkt, k: Kalibrierung): Punkt {
-  const u = k.oben ?? OBEN_STANDARD;
-  const r = { x: -u.y, y: u.x }; // „rechts“ = oben um 90° im Uhrzeigersinn
-  const dx = p.x - k.mitte.x;
-  const dy = p.y - k.mitte.y;
-  return { x: (dx * r.x + dy * r.y) * k.mmProPixel, y: (dx * u.x + dy * u.y) * k.mmProPixel };
+  return abbilden(k.H, p);
 }
 
 export function zuPixel(p: Punkt, k: Kalibrierung): Punkt {
-  const u = k.oben ?? OBEN_STANDARD;
-  const r = { x: -u.y, y: u.x };
-  return {
-    x: k.mitte.x + (p.x * r.x + p.y * u.x) / k.mmProPixel,
-    y: k.mitte.y + (p.x * r.y + p.y * u.y) / k.mmProPixel,
-  };
+  return abbilden(k.Hinv, p);
 }
 
 /** Einheitsvektor von a nach b. */
 export function richtung(a: Punkt, b: Punkt): Punkt {
   const l = Math.hypot(b.x - a.x, b.y - a.y);
   return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+}
+
+/**
+ * Kalibrierung aus vier Punkten auf einem Ring mit Radius `radiusMm`,
+ * angetippt bei 12, 3, 6 und 9 Uhr (in dieser Reihenfolge).
+ */
+export function kalibrierungAusRing(bild: Punkt[], radiusMm: number): Kalibrierung {
+  const r = radiusMm;
+  const H = homographie(bild, [{ x: 0, y: r }, { x: r, y: 0 }, { x: 0, y: -r }, { x: -r, y: 0 }]);
+  return { H, Hinv: invertieren(H) };
+}
+
+/** Kalibrierung ohne Perspektive: Mitte, Maßstab und Richtung „oben“ im Bild. */
+export function kalibrierungEinfach(mitte: Punkt, mmProPixel: number, oben: Punkt = { x: 0, y: -1 }): Kalibrierung {
+  const rechts = { x: -oben.y, y: oben.x };
+  const L = 100; // Hilfspunkte im Abstand 100 px
+  const bild = [
+    { x: mitte.x + oben.x * L, y: mitte.y + oben.y * L },
+    { x: mitte.x + rechts.x * L, y: mitte.y + rechts.y * L },
+    { x: mitte.x - oben.x * L, y: mitte.y - oben.y * L },
+    { x: mitte.x - rechts.x * L, y: mitte.y - rechts.y * L },
+  ];
+  return kalibrierungAusRing(bild, L * mmProPixel);
+}
+
+/** Bildpunkt der Scheibenmitte und Richtung von 12 Uhr im Bild (für die Anzeige). */
+export function mitteUndOben(k: Kalibrierung, r = 100): { mitte: Punkt; oben: Punkt } {
+  const mitte = zuPixel({ x: 0, y: 0 }, k);
+  return { mitte, oben: richtung(mitte, zuPixel({ x: 0, y: r }, k)) };
+}
+
+/** Bildpixel je mm an einer Stelle (für Lochgrößen usw.). */
+export function pixelProMm(k: Kalibrierung, beiMm: Punkt = { x: 0, y: 0 }): number {
+  const a = zuPixel(beiMm, k);
+  const b = zuPixel({ x: beiMm.x + 1, y: beiMm.y }, k);
+  const c = zuPixel({ x: beiMm.x, y: beiMm.y + 1 }, k);
+  return (Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - a.x, c.y - a.y)) / 2;
 }
 
 /** Maßstab aus Mitte und einem Punkt auf dem Rand eines Rings mit bekanntem Radius. */

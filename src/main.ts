@@ -1,7 +1,10 @@
 import './style.css';
 import { APP_VERSION } from './version';
 import { SCHEIBEN, type Scheibe } from './scheiben';
-import { auswerten, lageText, maszstabAusRing, maszstabAusStrecke, richtung, zuMm, zuPixel, type Kalibrierung } from './auswertung';
+import {
+  auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
+  zuMm, zuPixel, type Kalibrierung,
+} from './auswertung';
 import { MIN_TREFFER_LAGE, type Punkt } from './stats';
 
 // ---------- Daten ----------
@@ -15,7 +18,9 @@ const KALIBER: { name: string; mm: number }[] = [
   { name: '.22 lfB', mm: 5.6 },
 ];
 
-type Schritt = 'foto' | 'mitte' | 'ring' | 'streckeA' | 'streckeB' | 'treffer';
+// Kalibrierung bekannte Scheibe: Ring bei 12, 3, 6, 9 Uhr. Freie Scheibe: Strecke, dann Haltepunkt.
+type Schritt = 'foto' | 'ring' | 'streckeA' | 'streckeB' | 'haltepunkt' | 'treffer';
+const UHR = ['12 Uhr (oben)', '3 Uhr (rechts)', '6 Uhr (unten)', '9 Uhr (links)'];
 
 const z = {
   bild: null as HTMLCanvasElement | null,
@@ -23,9 +28,10 @@ const z = {
   kaliberMm: KALIBER[0].mm,
   schritt: 'foto' as Schritt,
   ringNr: 5,
+  ringPunkte: [] as Punkt[],
   streckeMm: 100,
-  mitte: null as Punkt | null,
   streckeA: null as Punkt | null,
+  mmProPixel: 0,
   kal: null as Kalibrierung | null,
   treffer: [] as Punkt[], // Bildpixel
   ansicht: { s: 1, ox: 0, oy: 0, w: 0 }, // w = Drehwinkel der Anzeige (rad)
@@ -43,14 +49,8 @@ $('version').textContent = `Version ${APP_VERSION}`;
 SCHEIBEN.forEach((s, i) => selScheibe.add(new Option(s.name, String(i))));
 KALIBER.forEach((k, i) => selKaliber.add(new Option(k.name, String(i))));
 
-selScheibe.onchange = () => {
-  z.scheibe = SCHEIBEN[Number(selScheibe.value)];
-  neuKalibrieren();
-};
-selKaliber.onchange = () => {
-  z.kaliberMm = KALIBER[Number(selKaliber.value)].mm;
-  aktualisieren();
-};
+selScheibe.onchange = () => { z.scheibe = SCHEIBEN[Number(selScheibe.value)]; neuKalibrieren(); };
+selKaliber.onchange = () => { z.kaliberMm = KALIBER[Number(selKaliber.value)].mm; aktualisieren(); };
 
 $<HTMLInputElement>('foto').onchange = (e) => {
   const datei = (e.target as HTMLInputElement).files?.[0];
@@ -62,6 +62,7 @@ $<HTMLInputElement>('foto').onchange = (e) => {
     URL.revokeObjectURL(img.src);
     z.treffer = [];
     $('leer').hidden = true;
+    z.ansicht.w = 0;
     einpassen();
     neuKalibrieren();
   };
@@ -72,32 +73,20 @@ $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
 
-function neuKalibrieren() {
-  z.mitte = null; z.streckeA = null; z.kal = null;
-  if (z.ansicht.w !== 0) { z.ansicht.w = 0; einpassen(); }
-  z.schritt = !z.bild ? 'foto' : z.scheibe.ringRadien.length ? 'mitte' : 'streckeA';
+let entfernenModus = false;
+const knopfEntfernen = $<HTMLButtonElement>('entfernen');
+knopfEntfernen.onclick = () => {
+  entfernenModus = !entfernenModus;
+  knopfEntfernen.classList.toggle('aktiv', entfernenModus);
+  knopfEntfernen.textContent = entfernenModus ? 'Entfernen: an' : 'Treffer entfernen';
   aktualisieren();
-}
+};
 
-// ---------- Anleitung ----------
-function anleitungZeigen() {
-  const ringAuswahl = () =>
-    `<select id="ringnr">${z.scheibe.ringRadien.map((_, i) => 10 - i).map((n) => `<option ${n === z.ringNr ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  const t: Record<Schritt, string> = {
-    foto: 'Wähle oben die Scheibe und lade ein Foto. Fotografiere möglichst gerade von vorn.',
-    mitte: '<b>Schritt 1:</b> Tippe genau auf die <b>Mitte</b> der Scheibe. Mit zwei Fingern oder dem Mausrad kannst du zoomen.',
-    ring: `<b>Schritt 2:</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} – und zwar an der Stelle, die beim Schießen <b>oben</b> war (12 Uhr). Groupie dreht das Foto danach richtig herum.`,
-    streckeA: '<b>Schritt 1:</b> Tippe auf den <b>Anfang</b> einer Strecke, deren Länge du kennst (z. B. ein Ringdurchmesser).',
-    streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
-    treffer: 'Tippe auf jeden <b>Treffer</b>. Gesetzte Treffer kannst du mit dem Finger verschieben.',
-  };
-  anleitung.innerHTML = z.schritt === 'treffer' && entfernenModus
-    ? '<b>Entfernen:</b> Tippe auf einen gesetzten Treffer, um ihn zu löschen. Danach „Entfernen: an“ wieder ausschalten.'
-    : t[z.schritt];
-  const r = document.getElementById('ringnr') as HTMLSelectElement | null;
-  if (r) r.onchange = () => (z.ringNr = Number(r.value));
-  const s = document.getElementById('strecke') as HTMLInputElement | null;
-  if (s) s.onchange = () => (z.streckeMm = Number(s.value) || 100);
+function neuKalibrieren() {
+  z.ringPunkte = []; z.streckeA = null; z.kal = null;
+  if (z.ansicht.w !== 0) { z.ansicht.w = 0; einpassen(); }
+  z.schritt = !z.bild ? 'foto' : z.scheibe.ringRadien.length ? 'ring' : 'streckeA';
+  aktualisieren();
 }
 
 // ---------- Hilfen ----------
@@ -110,10 +99,34 @@ function verkleinert(img: HTMLImageElement): HTMLCanvasElement {
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-function meldung(text: string) {
-  anleitung.innerHTML = `<b>Hinweis:</b> ${text}`;
-}
+function meldung(text: string) { anleitung.innerHTML = `<b>Hinweis:</b> ${text}`; }
 window.addEventListener('error', () => meldung('Es ist ein Fehler aufgetreten. Bitte die Seite neu laden.'));
+
+// ---------- Anleitung ----------
+function anleitungZeigen() {
+  if (z.schritt === 'treffer' && entfernenModus) {
+    anleitung.innerHTML = '<b>Entfernen:</b> Tippe auf einen gesetzten Treffer, um ihn zu löschen. Danach „Entfernen: an“ wieder ausschalten.';
+    return;
+  }
+  const ringAuswahl = () =>
+    `<select id="ringnr">${z.scheibe.ringRadien.map((_, i) => 10 - i).map((n) => `<option ${n === z.ringNr ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  const n = z.ringPunkte.length;
+  const t: Record<Schritt, string> = {
+    foto: 'Wähle oben die Scheibe und lade ein Foto. Fotografiere möglichst gerade von vorn.',
+    ring: n === 0
+      ? `<b>Kalibrieren (1 von 4):</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} bei <b>12 Uhr</b> – also an der Stelle, die beim Schießen oben war. Danach folgen 3, 6 und 9 Uhr.`
+      : `<b>Kalibrieren (${n + 1} von 4):</b> Jetzt derselbe Ring bei <b>${UHR[n]}</b>.`,
+    streckeA: '<b>Schritt 1:</b> Tippe auf den <b>Anfang</b> einer Strecke, deren Länge du kennst (z. B. ein Ringdurchmesser).',
+    streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
+    haltepunkt: '<b>Schritt 3:</b> Tippe auf deinen <b>Haltepunkt</b> (die Mitte, auf die du gezielt hast).',
+    treffer: 'Tippe auf jeden <b>Treffer</b> einer Serie. Gesetzte Treffer kannst du mit dem Finger oder der Maus verschieben.',
+  };
+  anleitung.innerHTML = t[z.schritt];
+  const r = document.getElementById('ringnr') as HTMLSelectElement | null;
+  if (r) r.onchange = () => (z.ringNr = Number(r.value));
+  const s = document.getElementById('strecke') as HTMLInputElement | null;
+  if (s) s.onchange = () => (z.streckeMm = Number(s.value) || 100);
+}
 
 // ---------- Ansicht ----------
 function groesseAnpassen() {
@@ -123,28 +136,7 @@ function groesseAnpassen() {
   canvas.height = Math.round(r.height * dpr);
   zeichnen();
 }
-function einpassen() {
-  if (!z.bild) return;
-  const r = canvas.getBoundingClientRect();
-  if (r.width < 1 || r.height < 1) return;
-  const w = Number.isFinite(z.ansicht.w) ? z.ansicht.w : 0;
-  const c = Math.abs(Math.cos(w)), sn = Math.abs(Math.sin(w));
-  const bw = z.bild.width * c + z.bild.height * sn;
-  const bh = z.bild.width * sn + z.bild.height * c;
-  const s = Math.min(r.width / bw, r.height / bh);
-  z.ansicht = { s, ox: 0, oy: 0, w };
-  verankern({ x: z.bild.width / 2, y: z.bild.height / 2 }, { x: r.width / 2, y: r.height / 2 });
-}
-/** Ansicht auf die Scheibe (äußerster Ring) einpassen, Mitte in die Mitte. */
-function aufScheibe() {
-  if (!z.kal || !z.scheibe.ringRadien.length) return einpassen();
-  const r = canvas.getBoundingClientRect();
-  const radiusPx = z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] / z.kal.mmProPixel;
-  z.ansicht.s = Math.min(r.width, r.height) / (2 * radiusPx * 1.06);
-  verankern(z.kal.mitte, { x: r.width / 2, y: r.height / 2 });
-}
 const dreh = (p: Punkt, w: number): Punkt => ({ x: p.x * Math.cos(w) - p.y * Math.sin(w), y: p.x * Math.sin(w) + p.y * Math.cos(w) });
-/** Bildschirm (CSS-Pixel im Canvas) → Bildpixel */
 const zuBild = (bx: number, by: number): Punkt => {
   const a = z.ansicht;
   return dreh({ x: (bx - a.ox) / a.s, y: (by - a.oy) / a.s }, -a.w);
@@ -156,21 +148,54 @@ function verankern(bild: Punkt, schirm: Punkt) {
   a.ox = schirm.x - d.x * a.s;
   a.oy = schirm.y - d.y * a.s;
 }
-
+function einpassen() {
+  if (!z.bild) return;
+  const r = canvas.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return;
+  const w = Number.isFinite(z.ansicht.w) ? z.ansicht.w : 0;
+  const c = Math.abs(Math.cos(w)), sn = Math.abs(Math.sin(w));
+  const bw = z.bild.width * c + z.bild.height * sn;
+  const bh = z.bild.width * sn + z.bild.height * c;
+  z.ansicht = { s: Math.min(r.width / bw, r.height / bh), ox: 0, oy: 0, w };
+  verankern({ x: z.bild.width / 2, y: z.bild.height / 2 }, { x: r.width / 2, y: r.height / 2 });
+}
+/** Ansicht auf die Scheibe (äußerster Ring) einpassen. */
+function aufScheibe() {
+  if (!z.kal || !z.scheibe.ringRadien.length) return einpassen();
+  const r = canvas.getBoundingClientRect();
+  const { mitte } = mitteUndOben(z.kal);
+  const R = z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] * pixelProMm(z.kal);
+  z.ansicht.s = Math.min(r.width, r.height) / (2 * R * 1.08);
+  verankern(mitte, { x: r.width / 2, y: r.height / 2 });
+}
 function ansichtGueltig(): boolean {
   const a = z.ansicht;
   return Number.isFinite(a.s) && a.s > 0 && Number.isFinite(a.ox) && Number.isFinite(a.oy) && Number.isFinite(a.w);
 }
 function zoomen(faktor: number, um: Punkt) {
   if (!Number.isFinite(faktor) || faktor <= 0) return;
-  const a = z.ansicht;
   const bild = zuBild(um.x, um.y);
-  a.s = Math.min(40, Math.max(0.02, a.s * faktor));
+  z.ansicht.s = Math.min(40, Math.max(0.02, z.ansicht.s * faktor));
   verankern(bild, um);
   zeichnen();
 }
+/** Anzeige so drehen, dass 12 Uhr oben ist. */
+function aufrecht() {
+  if (!z.kal) return;
+  const { oben } = mitteUndOben(z.kal);
+  z.ansicht.w = -Math.PI / 2 - Math.atan2(oben.y, oben.x);
+}
 
 // ---------- Zeichnen ----------
+function kreisMm(mitteMm: Punkt, radiusMm: number) {
+  const k = z.kal!;
+  ctx.beginPath();
+  for (let i = 0; i <= 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    const p = zuPixel({ x: mitteMm.x + radiusMm * Math.cos(a), y: mitteMm.y + radiusMm * Math.sin(a) }, k);
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  }
+}
 function zeichnen() {
   const dpr = window.devicePixelRatio || 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -181,30 +206,32 @@ function zeichnen() {
   const cs = Math.cos(w) * s * dpr, sn = Math.sin(w) * s * dpr;
   ctx.setTransform(cs, sn, -sn, cs, dpr * ox, dpr * oy);
   ctx.drawImage(z.bild, 0, 0);
-  const lw = 1.5 / s; // Linienstärke ~1,5 Bildschirmpixel
 
-  if (z.kal && z.scheibe.ringRadien.length) {
-    ctx.strokeStyle = 'rgba(216,67,43,0.75)';
-    ctx.lineWidth = lw;
-    for (const r of z.scheibe.ringRadien) {
-      ctx.beginPath();
-      ctx.arc(z.kal.mitte.x, z.kal.mitte.y, r / z.kal.mmProPixel, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
   const kreuz = (p: Punkt, farbe: string) => {
     const g = 10 / s;
     ctx.strokeStyle = farbe; ctx.lineWidth = 2 / s;
     ctx.beginPath(); ctx.moveTo(p.x - g, p.y); ctx.lineTo(p.x + g, p.y); ctx.moveTo(p.x, p.y - g); ctx.lineTo(p.x, p.y + g); ctx.stroke();
   };
-  if (z.mitte) kreuz(z.mitte, '#D8432B');
-  if (z.streckeA) kreuz(z.streckeA, '#D8432B');
+  const marke = (p: Punkt) => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, 7 / s, 0, Math.PI * 2);
+    ctx.fillStyle = '#D8432B'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / s; ctx.stroke();
+  };
+  z.ringPunkte.forEach(marke);
+  if (z.streckeA) marke(z.streckeA);
 
-  // Treffer
-  const rTreffer = z.kal ? z.kaliberMm / 2 / z.kal.mmProPixel : 7 / s;
+  if (z.kal) {
+    if (z.scheibe.ringRadien.length) {
+      ctx.strokeStyle = 'rgba(216,67,43,0.8)';
+      ctx.lineWidth = 1.5 / s;
+      for (const r of z.scheibe.ringRadien) { kreisMm({ x: 0, y: 0 }, r); ctx.stroke(); }
+    }
+    kreuz(mitteUndOben(z.kal).mitte, '#D8432B');
+  }
+
+  // Treffer (Lochgröße = Kaliber)
   for (const p of z.treffer) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, Math.max(rTreffer, 4 / s), 0, Math.PI * 2);
+    const r = z.kal ? (z.kaliberMm / 2) * pixelProMm(z.kal, zuMm(p, z.kal)) : 7 / s;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(r, 4 / s), 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(216,67,43,0.45)'; ctx.fill();
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2 / s; ctx.stroke();
   }
@@ -213,12 +240,11 @@ function zeichnen() {
   if (z.kal && z.treffer.length >= 2) {
     const e = auswerten(z.treffer.map((p) => zuMm(p, z.kal!)), z.scheibe, z.kaliberMm);
     if (e.cep50 && e.mittelpunkt) {
-      const m = zuPixel(e.mittelpunkt, z.kal);
       ctx.setLineDash([8 / s, 6 / s]);
       ctx.strokeStyle = '#D8432B'; ctx.lineWidth = 3 / s;
-      ctx.beginPath(); ctx.arc(m.x, m.y, e.cep50 / z.kal.mmProPixel, 0, Math.PI * 2); ctx.stroke();
+      kreisMm(e.mittelpunkt, e.cep50); ctx.stroke();
       ctx.setLineDash([]);
-      kreuz(m, '#FFFFFF');
+      kreuz(zuPixel(e.mittelpunkt, z.kal), '#FFFFFF');
     }
   }
 }
@@ -226,7 +252,7 @@ function zeichnen() {
 // ---------- Ergebnis ----------
 function ergebnisZeigen() {
   const box = $('ergebnis');
-  if (!z.kal) { box.hidden = true; return; }
+  if (!z.kal || z.schritt !== 'treffer') { box.hidden = true; return; }
   box.hidden = false;
   const e = auswerten(z.treffer.map((p) => zuMm(p, z.kal!)), z.scheibe, z.kaliberMm);
   $('anzahl').textContent = String(e.anzahl);
@@ -254,47 +280,38 @@ function aktualisieren() {
 // ---------- Eingabe ----------
 function antippen(p: Punkt) {
   switch (z.schritt) {
-    case 'mitte':
-      z.mitte = p; z.schritt = 'ring'; break;
     case 'ring': {
-      const r = z.scheibe.ringRadien[10 - z.ringNr];
-      const oben = richtung(z.mitte!, p);
-      z.kal = { mitte: z.mitte!, mmProPixel: maszstabAusRing(z.mitte!, p, r), oben };
-      // Anzeige so drehen, dass 12 Uhr oben ist
-      z.ansicht.w = -Math.PI / 2 - Math.atan2(oben.y, oben.x);
-      aufScheibe();
-      z.schritt = 'treffer'; break;
+      z.ringPunkte.push(p);
+      if (z.ringPunkte.length === 4) {
+        try {
+          z.kal = kalibrierungAusRing(z.ringPunkte, z.scheibe.ringRadien[10 - z.ringNr]);
+          z.ringPunkte = [];
+          z.schritt = 'treffer';
+          aufrecht();
+          aufScheibe();
+        } catch {
+          z.ringPunkte = [];
+          aktualisieren();
+          meldung('Die vier Punkte passen nicht zusammen. Bitte noch einmal bei 12 Uhr beginnen und im Uhrzeigersinn weiter.');
+          return;
+        }
+      }
+      break;
     }
     case 'streckeA':
       z.streckeA = p; z.schritt = 'streckeB'; break;
     case 'streckeB':
-      z.kal = { mitte: z.streckeA!, mmProPixel: maszstabAusStrecke(z.streckeA!, p, z.streckeMm) };
-      z.schritt = 'treffer';
-      // freie Scheibe: Bezugspunkt = Haltepunkt, als nächstes antippen
-      haltepunktFrei = true;
-      anleitung.innerHTML = '<b>Schritt 3:</b> Tippe auf deinen <b>Haltepunkt</b> (die Mitte, auf die du gezielt hast).';
-      zeichnen();
-      return;
-    case 'treffer': {
-      if (haltepunktFrei && z.kal) { z.kal = { ...z.kal, mitte: p }; z.mitte = p; haltepunktFrei = false; break; }
-      if (entfernenModus) {
-        const i = trefferBei(p);
-        if (i >= 0) z.treffer.splice(i, 1);
-      } else z.treffer.push(p);
+      z.mmProPixel = maszstabAusStrecke(z.streckeA!, p, z.streckeMm);
+      z.streckeA = null; z.schritt = 'haltepunkt'; break;
+    case 'haltepunkt':
+      z.kal = kalibrierungEinfach(p, z.mmProPixel); z.schritt = 'treffer'; break;
+    case 'treffer':
+      if (entfernenModus) { const i = trefferBei(p); if (i >= 0) z.treffer.splice(i, 1); }
+      else z.treffer.push(p);
       break;
-    }
   }
   aktualisieren();
 }
-let haltepunktFrei = false;
-let entfernenModus = false;
-const knopfEntfernen = $<HTMLButtonElement>('entfernen');
-knopfEntfernen.onclick = () => {
-  entfernenModus = !entfernenModus;
-  knopfEntfernen.classList.toggle('aktiv', entfernenModus);
-  knopfEntfernen.textContent = entfernenModus ? 'Entfernen: an' : 'Treffer entfernen';
-  aktualisieren();
-};
 
 function trefferBei(p: Punkt): number {
   const grenze = 16 / z.ansicht.s;
@@ -308,7 +325,6 @@ let start: { x: number; y: number; ox: number; oy: number } | null = null;
 let bewegt = false;
 let ziehTreffer = -1;
 let pinch: { d: number; s: number; bild: Punkt } | null = null;
-
 const lokal = (e: PointerEvent): Punkt => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -319,7 +335,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const p = lokal(e);
     start = { x: p.x, y: p.y, ox: z.ansicht.ox, oy: z.ansicht.oy };
     bewegt = false;
-    ziehTreffer = z.schritt === 'treffer' && !haltepunktFrei ? trefferBei(zuBild(p.x, p.y)) : -1;
+    ziehTreffer = z.schritt === 'treffer' && !entfernenModus ? trefferBei(zuBild(p.x, p.y)) : -1;
   } else if (zeiger.size === 2) {
     const [a, b] = [...zeiger.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.ansicht.s, bild: zuBild((a.x + b.x) / 2, (a.y + b.y) / 2) };
@@ -344,7 +360,7 @@ canvas.addEventListener('pointermove', (e) => {
     else { z.ansicht.ox = start.ox + p.x - start.x; z.ansicht.oy = start.oy + p.y - start.y; zeichnen(); }
   }
 });
-const ende = (e: PointerEvent) => {
+canvas.addEventListener('pointerup', (e) => {
   if (!zeiger.has(e.pointerId)) return;
   const p = lokal(e);
   zeiger.delete(e.pointerId);
@@ -353,12 +369,15 @@ const ende = (e: PointerEvent) => {
     if (!bewegt && start) antippen(zuBild(p.x, p.y));
     start = null; ziehTreffer = -1;
   }
-};
-canvas.addEventListener('pointerup', ende);
+});
 canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; });
 canvas.addEventListener('lostpointercapture', (e) => { zeiger.delete(e.pointerId); if (zeiger.size < 2) pinch = null; });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomen(Math.exp(-e.deltaY * 0.0015), { x: e.clientX - r.left, y: e.clientY - r.top });
+}, { passive: false });
 $('einpassen').onclick = () => { if (z.kal) aufScheibe(); else einpassen(); zeichnen(); };
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoomen(Math.exp(-e.deltaY * 0.0015), { x: e.clientX - r.left, y: e.clientY - r.top }); }, { passive: false });
 
 new ResizeObserver(groesseAnpassen).observe(canvas);
 aktualisieren();
@@ -366,4 +385,16 @@ aktualisieren();
 // ---------- Offline ----------
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ---------- Testhilfe (nur mit #test in der Adresse) ----------
+if (location.hash === '#test') {
+  (window as unknown as Record<string, unknown>).__groupie = {
+    zuSchirm: (p: Punkt) => {
+      const a = z.ansicht;
+      const d = dreh(p, a.w);
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + a.ox + d.x * a.s, y: r.top + a.oy + d.y * a.s };
+    },
+  };
 }
