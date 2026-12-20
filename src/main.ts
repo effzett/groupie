@@ -1,7 +1,7 @@
 import './style.css';
 import { APP_VERSION } from './version';
 import { SCHEIBEN, type Scheibe } from './scheiben';
-import { auswerten, lageText, maszstabAusRing, maszstabAusStrecke, zuMm, zuPixel, type Kalibrierung } from './auswertung';
+import { auswerten, lageText, maszstabAusRing, maszstabAusStrecke, richtung, zuMm, zuPixel, type Kalibrierung } from './auswertung';
 import { MIN_TREFFER_LAGE, type Punkt } from './stats';
 
 // ---------- Daten ----------
@@ -28,7 +28,7 @@ const z = {
   streckeA: null as Punkt | null,
   kal: null as Kalibrierung | null,
   treffer: [] as Punkt[], // Bildpixel
-  ansicht: { s: 1, ox: 0, oy: 0 },
+  ansicht: { s: 1, ox: 0, oy: 0, w: 0 }, // w = Drehwinkel der Anzeige (rad)
 };
 
 // ---------- Elemente ----------
@@ -74,6 +74,7 @@ $('neukal').onclick = () => neuKalibrieren();
 
 function neuKalibrieren() {
   z.mitte = null; z.streckeA = null; z.kal = null;
+  if (z.ansicht.w !== 0) { z.ansicht.w = 0; einpassen(); }
   z.schritt = !z.bild ? 'foto' : z.scheibe.ringRadien.length ? 'mitte' : 'streckeA';
   aktualisieren();
 }
@@ -85,7 +86,7 @@ function anleitungZeigen() {
   const t: Record<Schritt, string> = {
     foto: 'Wähle oben die Scheibe und lade ein Foto. Fotografiere möglichst gerade von vorn.',
     mitte: '<b>Schritt 1:</b> Tippe genau auf die <b>Mitte</b> der Scheibe. Mit zwei Fingern oder dem Mausrad kannst du zoomen.',
-    ring: `<b>Schritt 2:</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} – irgendwo auf dem Kreis.`,
+    ring: `<b>Schritt 2:</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} – und zwar an der Stelle, die beim Schießen <b>oben</b> war (12 Uhr). Groupie dreht das Foto danach richtig herum.`,
     streckeA: '<b>Schritt 1:</b> Tippe auf den <b>Anfang</b> einer Strecke, deren Länge du kennst (z. B. ein Ringdurchmesser).',
     streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
     treffer: 'Tippe auf jeden <b>Treffer</b>. Gesetzte Treffer kannst du mit dem Finger verschieben.',
@@ -126,23 +127,46 @@ function einpassen() {
   if (!z.bild) return;
   const r = canvas.getBoundingClientRect();
   if (r.width < 1 || r.height < 1) return;
-  const s = Math.min(r.width / z.bild.width, r.height / z.bild.height);
-  z.ansicht = { s, ox: (r.width - z.bild.width * s) / 2, oy: (r.height - z.bild.height * s) / 2 };
+  const w = Number.isFinite(z.ansicht.w) ? z.ansicht.w : 0;
+  const c = Math.abs(Math.cos(w)), sn = Math.abs(Math.sin(w));
+  const bw = z.bild.width * c + z.bild.height * sn;
+  const bh = z.bild.width * sn + z.bild.height * c;
+  const s = Math.min(r.width / bw, r.height / bh);
+  z.ansicht = { s, ox: 0, oy: 0, w };
+  verankern({ x: z.bild.width / 2, y: z.bild.height / 2 }, { x: r.width / 2, y: r.height / 2 });
 }
-const zuBild = (bx: number, by: number): Punkt => ({ x: (bx - z.ansicht.ox) / z.ansicht.s, y: (by - z.ansicht.oy) / z.ansicht.s });
+/** Ansicht auf die Scheibe (äußerster Ring) einpassen, Mitte in die Mitte. */
+function aufScheibe() {
+  if (!z.kal || !z.scheibe.ringRadien.length) return einpassen();
+  const r = canvas.getBoundingClientRect();
+  const radiusPx = z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] / z.kal.mmProPixel;
+  z.ansicht.s = Math.min(r.width, r.height) / (2 * radiusPx * 1.06);
+  verankern(z.kal.mitte, { x: r.width / 2, y: r.height / 2 });
+}
+const dreh = (p: Punkt, w: number): Punkt => ({ x: p.x * Math.cos(w) - p.y * Math.sin(w), y: p.x * Math.sin(w) + p.y * Math.cos(w) });
+/** Bildschirm (CSS-Pixel im Canvas) → Bildpixel */
+const zuBild = (bx: number, by: number): Punkt => {
+  const a = z.ansicht;
+  return dreh({ x: (bx - a.ox) / a.s, y: (by - a.oy) / a.s }, -a.w);
+};
+/** Verschiebt die Ansicht so, dass der Bildpunkt `bild` am Bildschirmpunkt `schirm` liegt. */
+function verankern(bild: Punkt, schirm: Punkt) {
+  const a = z.ansicht;
+  const d = dreh(bild, a.w);
+  a.ox = schirm.x - d.x * a.s;
+  a.oy = schirm.y - d.y * a.s;
+}
 
 function ansichtGueltig(): boolean {
   const a = z.ansicht;
-  return Number.isFinite(a.s) && a.s > 0 && Number.isFinite(a.ox) && Number.isFinite(a.oy);
+  return Number.isFinite(a.s) && a.s > 0 && Number.isFinite(a.ox) && Number.isFinite(a.oy) && Number.isFinite(a.w);
 }
 function zoomen(faktor: number, um: Punkt) {
   if (!Number.isFinite(faktor) || faktor <= 0) return;
   const a = z.ansicht;
-  const s = Math.min(40, Math.max(0.02, a.s * faktor));
-  const f = s / a.s;
-  a.ox = um.x - (um.x - a.ox) * f;
-  a.oy = um.y - (um.y - a.oy) * f;
-  a.s = s;
+  const bild = zuBild(um.x, um.y);
+  a.s = Math.min(40, Math.max(0.02, a.s * faktor));
+  verankern(bild, um);
   zeichnen();
 }
 
@@ -153,8 +177,9 @@ function zeichnen() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!z.bild) return;
   if (!ansichtGueltig()) einpassen();
-  const { s, ox, oy } = z.ansicht;
-  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+  const { s, ox, oy, w } = z.ansicht;
+  const cs = Math.cos(w) * s * dpr, sn = Math.sin(w) * s * dpr;
+  ctx.setTransform(cs, sn, -sn, cs, dpr * ox, dpr * oy);
   ctx.drawImage(z.bild, 0, 0);
   const lw = 1.5 / s; // Linienstärke ~1,5 Bildschirmpixel
 
@@ -233,7 +258,11 @@ function antippen(p: Punkt) {
       z.mitte = p; z.schritt = 'ring'; break;
     case 'ring': {
       const r = z.scheibe.ringRadien[10 - z.ringNr];
-      z.kal = { mitte: z.mitte!, mmProPixel: maszstabAusRing(z.mitte!, p, r) };
+      const oben = richtung(z.mitte!, p);
+      z.kal = { mitte: z.mitte!, mmProPixel: maszstabAusRing(z.mitte!, p, r), oben };
+      // Anzeige so drehen, dass 12 Uhr oben ist
+      z.ansicht.w = -Math.PI / 2 - Math.atan2(oben.y, oben.x);
+      aufScheibe();
       z.schritt = 'treffer'; break;
     }
     case 'streckeA':
@@ -278,7 +307,7 @@ const zeiger = new Map<number, Punkt>();
 let start: { x: number; y: number; ox: number; oy: number } | null = null;
 let bewegt = false;
 let ziehTreffer = -1;
-let pinch: { d: number; s: number; mx: number; my: number; ox: number; oy: number } | null = null;
+let pinch: { d: number; s: number; bild: Punkt } | null = null;
 
 const lokal = (e: PointerEvent): Punkt => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
@@ -293,7 +322,7 @@ canvas.addEventListener('pointerdown', (e) => {
     ziehTreffer = z.schritt === 'treffer' && !haltepunktFrei ? trefferBei(zuBild(p.x, p.y)) : -1;
   } else if (zeiger.size === 2) {
     const [a, b] = [...zeiger.values()];
-    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.ansicht.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ox: z.ansicht.ox, oy: z.ansicht.oy };
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.ansicht.s, bild: zuBild((a.x + b.x) / 2, (a.y + b.y) / 2) };
     bewegt = true; ziehTreffer = -1;
   }
 });
@@ -304,11 +333,8 @@ canvas.addEventListener('pointermove', (e) => {
     const [a, b] = [...zeiger.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinch.d < 10 || d < 10) return;
-    const s = Math.min(40, Math.max(0.02, pinch.s * (d / pinch.d)));
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    z.ansicht.s = s;
-    z.ansicht.ox = mx - ((pinch.mx - pinch.ox) * s) / pinch.s;
-    z.ansicht.oy = my - ((pinch.my - pinch.oy) * s) / pinch.s;
+    z.ansicht.s = Math.min(40, Math.max(0.02, pinch.s * (d / pinch.d)));
+    verankern(pinch.bild, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     zeichnen();
   } else if (zeiger.size === 1 && start) {
     const p = lokal(e);
@@ -331,7 +357,7 @@ const ende = (e: PointerEvent) => {
 canvas.addEventListener('pointerup', ende);
 canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; });
 canvas.addEventListener('lostpointercapture', (e) => { zeiger.delete(e.pointerId); if (zeiger.size < 2) pinch = null; });
-$('einpassen').onclick = () => { einpassen(); zeichnen(); };
+$('einpassen').onclick = () => { if (z.kal) aufScheibe(); else einpassen(); zeichnen(); };
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoomen(Math.exp(-e.deltaY * 0.0015), { x: e.clientX - r.left, y: e.clientY - r.top }); }, { passive: false });
 
 new ResizeObserver(groesseAnpassen).observe(canvas);

@@ -1,19 +1,41 @@
 import { cep, lageBewertung, mittelpunkt, ringe, sigma, type Punkt } from './stats';
 import type { Scheibe } from './scheiben';
 
-/** Kalibrierung: Bildpunkt der Scheibenmitte und Maßstab (mm je Bildpixel). */
+/**
+ * Kalibrierung: Bildpunkt der Scheibenmitte, Maßstab (mm je Bildpixel) und
+ * Richtung „oben“ (12 Uhr) als Einheitsvektor in Bildkoordinaten (y nach unten).
+ * Ohne `oben` gilt der obere Bildrand als oben.
+ */
 export interface Kalibrierung {
-  mitte: Punkt; // in Bildpixeln
+  mitte: Punkt;
   mmProPixel: number;
+  oben?: Punkt;
 }
 
-/** Bildpixel → mm relativ zur Mitte, y nach oben. */
+const OBEN_STANDARD: Punkt = { x: 0, y: -1 };
+
+/** Bildpixel → mm relativ zur Mitte; x nach rechts, y nach oben (bezogen auf 12 Uhr). */
 export function zuMm(p: Punkt, k: Kalibrierung): Punkt {
-  return { x: (p.x - k.mitte.x) * k.mmProPixel, y: -(p.y - k.mitte.y) * k.mmProPixel };
+  const u = k.oben ?? OBEN_STANDARD;
+  const r = { x: -u.y, y: u.x }; // „rechts“ = oben um 90° im Uhrzeigersinn
+  const dx = p.x - k.mitte.x;
+  const dy = p.y - k.mitte.y;
+  return { x: (dx * r.x + dy * r.y) * k.mmProPixel, y: (dx * u.x + dy * u.y) * k.mmProPixel };
 }
 
 export function zuPixel(p: Punkt, k: Kalibrierung): Punkt {
-  return { x: k.mitte.x + p.x / k.mmProPixel, y: k.mitte.y - p.y / k.mmProPixel };
+  const u = k.oben ?? OBEN_STANDARD;
+  const r = { x: -u.y, y: u.x };
+  return {
+    x: k.mitte.x + (p.x * r.x + p.y * u.x) / k.mmProPixel,
+    y: k.mitte.y + (p.x * r.y + p.y * u.y) / k.mmProPixel,
+  };
+}
+
+/** Einheitsvektor von a nach b. */
+export function richtung(a: Punkt, b: Punkt): Punkt {
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
 }
 
 /** Maßstab aus Mitte und einem Punkt auf dem Rand eines Rings mit bekanntem Radius. */
