@@ -66,7 +66,11 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
   for (const z of d.zeilen) {
     g.fillStyle = '#5F594F'; g.font = '600 22px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     g.fillText(z.etikett.toUpperCase(), 450, y);
-    g.fillStyle = '#17181C'; g.font = '700 28px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    g.fillStyle = '#17181C';
+    // Wert notfalls verkleinern, damit er nicht in den QR-Code läuft
+    const platz = (d.qr ? B - 40 - 260 - 16 : B - 40) - 450;
+    let gr = 28;
+    do { g.font = `700 ${gr}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; } while (g.measureText(z.wert).width > platz && --gr > 16);
     g.fillText(z.wert, 450, y + 38);
     y += 86;
   }

@@ -169,3 +169,41 @@ export function ringe(punkte: readonly Punkt[], ringRadien: readonly number[], k
 export function gleichmaessigeRinge(ringabstand: number): number[] {
   return Array.from({ length: 10 }, (_, i) => (i + 1) * ringabstand);
 }
+
+/** Konvexe Hülle (Andrew's Monotone Chain), gegen den Uhrzeigersinn im mathematischen Sinn, ohne Doppelpunkte. */
+export function konvexeHuelle(punkte: Punkt[]): Punkt[] {
+  const p = [...punkte].sort((a, b) => a.x - b.x || a.y - b.y)
+    .filter((q, i, arr) => i === 0 || q.x !== arr[i - 1].x || q.y !== arr[i - 1].y);
+  if (p.length < 3) return p;
+  const kreuz = (o: Punkt, a: Punkt, b: Punkt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const unten: Punkt[] = [], oben: Punkt[] = [];
+  for (const q of p) { while (unten.length >= 2 && kreuz(unten[unten.length - 2], unten[unten.length - 1], q) <= 0) unten.pop(); unten.push(q); }
+  for (const q of [...p].reverse()) { while (oben.length >= 2 && kreuz(oben[oben.length - 2], oben[oben.length - 1], q) <= 0) oben.pop(); oben.push(q); }
+  return unten.slice(0, -1).concat(oben.slice(0, -1));
+}
+
+/**
+ * Abgerundete Hülle: konvexe Hülle um r aufgeweitet (alle Löcher vollständig umschlossen).
+ * Liefert eine geschlossene Punktfolge als Umriss.
+ */
+export function runderUmriss(punkte: Punkt[], r: number, schritteProKreis = 72): Punkt[] {
+  const h = konvexeHuelle(punkte);
+  if (!h.length) return [];
+  const bogen = (m: Punkt, a0: number, a1: number, aus: Punkt[]) => {
+    const n = Math.max(1, Math.ceil(((a1 - a0) / (2 * Math.PI)) * schritteProKreis));
+    for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; aus.push({ x: m.x + r * Math.cos(a), y: m.y + r * Math.sin(a) }); }
+  };
+  const aus: Punkt[] = [];
+  if (h.length === 1) { bogen(h[0], 0, 2 * Math.PI, aus); return aus; }
+  const k = h.length;
+  for (let i = 0; i < k; i++) {
+    const vor = h[(i - 1 + k) % k], m = h[i], nach = h[(i + 1) % k];
+    // Außennormale der Kanten (Hülle gegen Uhrzeigersinn → Normale nach rechts der Laufrichtung)
+    const nIn = Math.atan2(m.y - vor.y, m.x - vor.x) - Math.PI / 2;
+    let nAus = Math.atan2(nach.y - m.y, nach.x - m.x) - Math.PI / 2;
+    while (nAus < nIn) nAus += 2 * Math.PI;
+    bogen(m, nIn, nAus, aus);
+  }
+  aus.push(aus[0]);
+  return aus;
+}

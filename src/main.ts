@@ -5,7 +5,7 @@ import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
   zuMm, zuPixel, type Kalibrierung,
 } from './auswertung';
-import { MIN_TREFFER_LAGE, type Punkt } from './stats';
+import { MIN_TREFFER_LAGE, type Punkt, runderUmriss } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
 import { ergebnisDaten, qrKurzform } from './ergebnisformat';
 
@@ -80,6 +80,10 @@ $<HTMLInputElement>('foto').onchange = (e) => {
 $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
+// Hüllkurve: rein optisch, Einstellung wird gemerkt
+const huelleBox = $<HTMLInputElement>('huelle');
+try { huelleBox.checked = localStorage.getItem('groupie.huelle') === '1'; } catch { /* kein Speicher */ }
+huelleBox.onchange = () => { try { localStorage.setItem('groupie.huelle', huelleBox.checked ? '1' : '0'); } catch { /* egal */ } zeichnen(); };
 /** Letzten Kalibrierpunkt zurücknehmen (nur während des Kalibrierens sichtbar). */
 $('kalZurueck').onclick = () => {
   if (z.schritt === 'ring') z.ringPunkte.pop();
@@ -323,6 +327,7 @@ function zeichnen() {
     kreuz(mitteUndOben(z.kal).mitte, '#D8432B');
   }
 
+  huelleZeichnen(ctx, s);
   // Treffer (Lochgröße = Kaliber)
   for (const p of z.treffer) {
     ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(lochRadiusBild(p), 4 / s), 0, Math.PI * 2);
@@ -454,6 +459,16 @@ $('teilen').onclick = ergebnisTeilen;
 $('teilen2').onclick = ergebnisTeilen;
 
 /** Ringe, Treffer und Fleck auf einen beliebigen Kontext (Bildkoordinaten) zeichnen. */
+/** Abgerundete Hüllkurve um alle Treffer (nur optisch, abschaltbar). */
+function huelleZeichnen(g: CanvasRenderingContext2D, s: number) {
+  const kal = z.kal;
+  if (!kal || !huelleBox.checked || !z.treffer.length) return;
+  const umriss = runderUmriss(z.treffer.map((p) => zuMm(p, kal)), z.kaliberMm / 2 + 1.5).map((p) => zuPixel(p, kal));
+  g.beginPath(); umriss.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath();
+  g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(23,24,28,0.85)'; g.lineWidth = 5 / s; g.stroke();
+  g.strokeStyle = '#FFFFFF'; g.lineWidth = 2.5 / s; g.stroke();
+}
 function overlayZeichnen(g: CanvasRenderingContext2D, s: number) {
   const kal = z.kal;
   if (!kal) return;
@@ -469,6 +484,7 @@ function overlayZeichnen(g: CanvasRenderingContext2D, s: number) {
     g.strokeStyle = 'rgba(216,67,43,0.8)'; g.lineWidth = 1.5 / s;
     for (const r of z.scheibe.ringRadien) { kreis({ x: 0, y: 0 }, r); g.stroke(); }
   }
+  huelleZeichnen(g, s);
   for (const p of z.treffer) {
     g.beginPath(); g.arc(p.x, p.y, Math.max(lochRadiusBild(p), 4 / s), 0, Math.PI * 2);
     g.fillStyle = 'rgba(216,67,43,0.45)'; g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 2 / s; g.stroke();
