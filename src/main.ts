@@ -16,6 +16,12 @@ const KALIBER: { name: string; mm: number }[] = [
   { name: '.45 ACP', mm: 11.5 },
   { name: '.45 Colt', mm: 11.5 },
   { name: '.22 lfB', mm: 5.6 },
+  { name: '5,56 × 45 NATO / .223', mm: 5.7 },
+  { name: '7,62 × 51 NATO / .308', mm: 7.8 },
+  { name: '7,62 × 39', mm: 7.9 },
+  { name: '.30-06', mm: 7.8 },
+  { name: '.338 Lapua Mag.', mm: 8.6 },
+  { name: '12/76 Flintenlaufgeschoss', mm: 18.5 },
 ];
 
 // Kalibrierung bekannte Scheibe: Ring bei 12, 3, 6, 9 Uhr. Freie Scheibe: Strecke, dann Haltepunkt.
@@ -84,6 +90,20 @@ function modusSetzen(m: 'setzen' | 'bewegen') {
 $('modusSetzen').onclick = () => modusSetzen('setzen');
 $('modusBewegen').onclick = () => modusSetzen('bewegen');
 
+// Fertig: Auswertung sperren – nur noch verschieben und zoomen
+let gesperrt = false;
+function sperren(an: boolean) {
+  gesperrt = an;
+  loeschenAbbrechen();
+  $('meldung').hidden = true;
+  if (an) modus = 'bewegen'; else modusSetzen('setzen');
+  $('modus').classList.toggle('gesperrt', an);
+  $('modusFertig').setAttribute('aria-pressed', String(an));
+  $('fertigtext').textContent = an ? 'Fertig · Bearbeiten' : 'Fertig';
+  aktualisieren();
+}
+$('modusFertig').onclick = () => sperren(!gesperrt);
+
 // Rückmeldung nach jedem gesetzten Treffer, mit „Rückgängig“
 let meldungTimer = 0;
 function trefferHinzufuegen(p: Punkt) {
@@ -118,6 +138,7 @@ function loeschenAbbrechen() { loeschIndex = -1; loeschknopf.hidden = true; }
 loeschknopf.onclick = () => { if (loeschIndex >= 0) z.treffer.splice(loeschIndex, 1); loeschenAbbrechen(); aktualisieren(); };
 
 function neuKalibrieren() {
+  if (gesperrt) sperren(false);
   z.ringPunkte = []; z.streckeA = null; z.kal = null;
   if (z.ansicht.w !== 0) { z.ansicht.w = 0; einpassen(); }
   z.schritt = !z.bild ? 'foto' : z.scheibe.ringRadien.length ? 'ring' : 'streckeA';
@@ -154,7 +175,9 @@ function anleitungZeigen() {
       ? 'Tippe auf jeden <b>Treffer</b> einer Serie. Für genaues Setzen Finger liegen lassen und in der Lupe nachschieben. Gesetzten Treffer antippen zum Löschen. Zum Verschieben oben links auf <b>Bewegen</b> schalten.'
       : 'Klicke auf jeden <b>Treffer</b> einer Serie. Gesetzte Treffer lassen sich ziehen; Klick auf einen Treffer bietet „Löschen“ an.',
   };
-  anleitung.innerHTML = modus === 'bewegen' && z.schritt !== 'foto'
+  anleitung.innerHTML = gesperrt
+    ? '<b>Fertig:</b> Die Auswertung ist gesperrt – nichts kann versehentlich verändert werden. Verschieben und Zoomen geht weiter. Zum Ändern auf <b>Bearbeiten</b> tippen.'
+    : modus === 'bewegen' && z.schritt !== 'foto'
     ? '<b>Bewegen:</b> Bild mit dem Finger verschieben, mit zwei Fingern zoomen. Es werden keine Punkte gesetzt. Zum Weitermachen oben links auf <b>Setzen</b> tippen.'
     : t[z.schritt];
   const r = document.getElementById('ringnr') as HTMLSelectElement | null;
@@ -364,9 +387,12 @@ function ergebnisZeigen() {
 
 function aktualisieren() {
   anleitungZeigen();
-  ($('rueckgaengig') as HTMLButtonElement).disabled = !z.treffer.length;
-  ($('alleweg') as HTMLButtonElement).disabled = !z.treffer.length;
-  ($('neukal') as HTMLButtonElement).disabled = !z.bild;
+  ($('rueckgaengig') as HTMLButtonElement).disabled = gesperrt || !z.treffer.length;
+  ($('alleweg') as HTMLButtonElement).disabled = gesperrt || !z.treffer.length;
+  ($('neukal') as HTMLButtonElement).disabled = gesperrt || !z.bild;
+  selScheibe.disabled = gesperrt; selKaliber.disabled = gesperrt;
+  $<HTMLInputElement>('foto').disabled = gesperrt;
+  $('modusFertig').hidden = z.schritt !== 'treffer';
   ergebnisZeigen();
   kurzZeigen();
   $('modus').hidden = !z.bild || z.schritt === 'foto';
