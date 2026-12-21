@@ -39,6 +39,8 @@ const z = {
   ringPunkte: [] as Punkt[],
   streckeMm: 100,
   streckeA: null as Punkt | null,
+  streckeB: null as Punkt | null, // Ende der Strecke (bleibt, damit die Länge nachträglich geändert werden kann)
+  haltepunkt: null as Punkt | null,
   mmProPixel: 0,
   kal: null as Kalibrierung | null,
   treffer: [] as Punkt[], // Bildpixel
@@ -58,6 +60,16 @@ SCHEIBEN.forEach((s, i) => selScheibe.add(new Option(s.name, String(i))));
 KALIBER.forEach((k, i) => selKaliber.add(new Option(k.name, String(i))));
 
 selScheibe.onchange = () => { z.scheibe = SCHEIBEN[Number(selScheibe.value)]; neuKalibrieren(); };
+// Bekannte Strecke (nur „Andere Scheibe“): darf jederzeit geändert werden, die Auswertung rechnet dann neu
+const streckeEingabe = $<HTMLInputElement>('streckeMm');
+streckeEingabe.oninput = () => {
+  const v = Number(streckeEingabe.value.replace(',', '.'));
+  if (!(v > 0)) return;
+  z.streckeMm = v;
+  if (z.streckeA && z.streckeB) z.mmProPixel = maszstabAusStrecke(z.streckeA, z.streckeB, z.streckeMm);
+  if (z.haltepunkt && z.mmProPixel) z.kal = kalibrierungEinfach(z.haltepunkt, z.mmProPixel);
+  aktualisieren();
+};
 selKaliber.onchange = () => { z.kaliberMm = KALIBER[Number(selKaliber.value)].mm; aktualisieren(); };
 
 $<HTMLInputElement>('foto').onchange = (e) => {
@@ -88,7 +100,7 @@ huelleBox.onchange = () => { try { localStorage.setItem('groupie.huelle', huelle
 $('kalZurueck').onclick = () => {
   if (z.schritt === 'ring') z.ringPunkte.pop();
   else if (z.schritt === 'streckeB') { z.streckeA = null; z.schritt = 'streckeA'; }
-  else if (z.schritt === 'haltepunkt') z.schritt = 'streckeA';
+  else if (z.schritt === 'haltepunkt') { z.streckeB = null; z.schritt = 'streckeB'; }
   aktualisieren();
 };
 
@@ -152,7 +164,7 @@ loeschknopf.onclick = () => { if (loeschIndex >= 0) z.treffer.splice(loeschIndex
 
 function neuKalibrieren() {
   if (gesperrt) sperren(false);
-  z.ringPunkte = []; z.streckeA = null; z.kal = null;
+  z.ringPunkte = []; z.streckeA = null; z.streckeB = null; z.haltepunkt = null; z.kal = null;
   if (z.ansicht.w !== 0) { z.ansicht.w = 0; einpassen(); }
   z.schritt = !z.bild ? 'foto' : z.scheibe.ringRadien.length ? 'ring' : 'streckeA';
   aktualisieren();
@@ -181,9 +193,9 @@ function anleitungZeigen() {
     ring: n === 0
       ? `<b>Kalibrieren (1 von 4):</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} bei <b>12 Uhr</b> – also an der Stelle, die beim Schießen oben war. Danach folgen 3, 6 und 9 Uhr. Zwischendurch kannst du jederzeit auf <b>Bewegen</b> schalten.`
       : `<b>Kalibrieren (${n + 1} von 4):</b> Jetzt derselbe Ring bei <b>${UHR[n]}</b>.`,
-    streckeA: '<b>Schritt 1:</b> Tippe auf den <b>Anfang</b> einer Strecke, deren Länge du kennst (z. B. ein Ringdurchmesser).',
-    streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
-    haltepunkt: '<b>Schritt 3:</b> Tippe auf deinen <b>Haltepunkt</b> (die Mitte, auf die du gezielt hast).',
+    streckeA: '<b>Schritt 1 von 3:</b> Trage oben bei <b>Bekannte Strecke</b> eine Länge ein, die du auf der Scheibe kennst – z. B. den Durchmesser eines Rings – und tippe auf ihren <b>Anfang</b>.',
+    streckeB: `<b>Schritt 2 von 3:</b> Tippe auf das <b>Ende</b> der Strecke (${z.streckeMm} mm). Die Länge kannst du oben jederzeit ändern.`,
+    haltepunkt: '<b>Schritt 3 von 3:</b> Tippe auf deinen <b>Haltepunkt</b> (die Mitte, auf die du gezielt hast).',
     treffer: beruehrung
       ? 'Tippe auf jeden <b>Treffer</b> einer Serie. Für genaues Setzen Finger liegen lassen und in der Lupe nachschieben. Gesetzten Treffer antippen zum Löschen. Zum Verschieben oben links auf <b>Bewegen</b> schalten.'
       : 'Klicke auf jeden <b>Treffer</b> einer Serie. Gesetzte Treffer lassen sich ziehen; Klick auf einen Treffer bietet „Löschen“ an.',
@@ -195,8 +207,6 @@ function anleitungZeigen() {
     : t[z.schritt];
   const r = document.getElementById('ringnr') as HTMLSelectElement | null;
   if (r) r.onchange = () => (z.ringNr = Number(r.value));
-  const s = document.getElementById('strecke') as HTMLInputElement | null;
-  if (s) s.onchange = () => (z.streckeMm = Number(s.value) || 100);
 }
 
 // ---------- Ansicht ----------
@@ -316,7 +326,11 @@ function zeichnen() {
     ctx.fillStyle = '#D8432B'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / s; ctx.stroke();
   };
   z.ringPunkte.forEach(marke);
-  if (z.streckeA) marke(z.streckeA);
+  if (z.streckeA && !z.kal) marke(z.streckeA);
+  if (z.streckeA && z.streckeB && !z.kal) {
+    ctx.beginPath(); ctx.moveTo(z.streckeA.x, z.streckeA.y); ctx.lineTo(z.streckeB.x, z.streckeB.y);
+    ctx.strokeStyle = '#D8432B'; ctx.lineWidth = 3 / s; ctx.stroke(); marke(z.streckeB);
+  }
 
   if (z.kal) {
     if (z.scheibe.ringRadien.length) {
@@ -527,6 +541,8 @@ function aktualisieren() {
   ($('teilen2') as HTMLButtonElement).disabled = !teilbar;
   $<HTMLInputElement>('foto').disabled = gesperrt;
   $('modusFertig').hidden = z.schritt !== 'treffer';
+  $('streckeBox').hidden = !!z.scheibe.ringRadien.length;
+  streckeEingabe.disabled = gesperrt;
   $('kalZurueck').hidden = !((z.schritt === 'ring' && z.ringPunkte.length > 0) || z.schritt === 'streckeB' || z.schritt === 'haltepunkt');
   ergebnisZeigen();
   kurzZeigen();
@@ -558,9 +574,11 @@ function antippen(p: Punkt) {
     case 'streckeA':
       z.streckeA = p; z.schritt = 'streckeB'; break;
     case 'streckeB':
+      z.streckeB = p;
       z.mmProPixel = maszstabAusStrecke(z.streckeA!, p, z.streckeMm);
-      z.streckeA = null; z.schritt = 'haltepunkt'; break;
+      z.schritt = 'haltepunkt'; break;
     case 'haltepunkt':
+      z.haltepunkt = p;
       z.kal = kalibrierungEinfach(p, z.mmProPixel); z.schritt = 'treffer'; break;
     case 'treffer': {
       const i = trefferBei(p);

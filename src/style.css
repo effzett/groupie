@@ -15,6 +15,7 @@ body { margin: 0 auto; max-width: 1100px; padding: 12px 14px 24px; }
 .motto { color: var(--grau); font-size: 14px; }
 .leiste, .werkzeuge { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
 .leiste label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+#streckeMm { width: 5.5em; font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 8px; border: 1px solid #B9B2A6; background: #fff; color: var(--anthrazit); }
 select, input[type=number] { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linie); background: #fff; color: inherit; min-height: 44px; }
 input[type=number] { width: 7em; }
 .knopf { font: inherit; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--linie); background: #fff; color: var(--anthrazit); cursor: pointer; }
