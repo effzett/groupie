@@ -179,7 +179,7 @@ function anleitungZeigen() {
   const t: Record<Schritt, string> = {
     foto: 'Wähle oben die Scheibe und lade ein Foto. Fotografiere möglichst gerade von vorn.',
     ring: n === 0
-      ? `<b>Kalibrieren (1 von 4):</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} bei <b>12 Uhr</b> – also an der Stelle, die beim Schießen oben war. Danach folgen 3, 6 und 9 Uhr.`
+      ? `<b>Kalibrieren (1 von 4):</b> Tippe auf den <b>äußeren Rand von Ring</b> ${ringAuswahl()} bei <b>12 Uhr</b> – also an der Stelle, die beim Schießen oben war. Danach folgen 3, 6 und 9 Uhr. Zwischendurch kannst du jederzeit auf <b>Bewegen</b> schalten.`
       : `<b>Kalibrieren (${n + 1} von 4):</b> Jetzt derselbe Ring bei <b>${UHR[n]}</b>.`,
     streckeA: '<b>Schritt 1:</b> Tippe auf den <b>Anfang</b> einer Strecke, deren Länge du kennst (z. B. ein Ringdurchmesser).',
     streckeB: `<b>Schritt 2:</b> Tippe auf das <b>Ende</b> der Strecke. Länge: <input id="strecke" type="number" min="1" step="1" value="${z.streckeMm}"> mm`,
