@@ -118,6 +118,14 @@ export function cep(sigmaWert: number, p = 0.5): number {
 }
 
 /** Winkelminuten (MOA) für eine Strecke `mm` auf Entfernung `entfernungMm`. */
+/**
+ * Relative Unsicherheit (1 σ) der Streuungsschätzung bei n Treffern.
+ * s² folgt σ²·χ²(2(n−1))/(2(n−1)) → rel. Fehler von s ≈ 1/(2·√(n−1)).
+ */
+export function fleckUnsicherheit(n: number): number | null {
+  return n >= 2 ? 1 / (2 * Math.sqrt(n - 1)) : null;
+}
+
 export function moa(mm: number, entfernungMm: number): number {
   return ((Math.atan(mm / entfernungMm) * 180) / Math.PI) * 60;
 }

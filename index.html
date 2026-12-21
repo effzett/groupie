@@ -55,6 +55,7 @@
       <div class="fleck">
         <span class="etikett">Dein Fleck</span>
         <span class="wert" id="fleck">–</span>
+        <span class="unsicher nurEA" id="unsicher"></span>
         <span class="erkl">Durchmesser des Kreises, in dem die Hälfte deiner Schüsse liegt</span>
         <label class="schalter"><input type="checkbox" id="huelle"> Hüllkurve um alle Treffer zeigen</label>
       </div>
@@ -64,6 +65,15 @@
         <div><span class="etikett">Lage der Gruppe</span><span id="lage">–</span></div>
       </div>
       <p class="lagehinweis" id="lagehinweis"></p>
+      <div class="experte nurEA" id="experte">
+        <h3>Für Experten</h3>
+        <div class="eagrid">
+          <div><span class="etikett">Streuung <span style="text-transform:none">σ</span></span><span id="eaSigma">–</span></div>
+          <div><span class="etikett">Mittlerer Radius</span><span id="eaMr">–</span></div>
+          <div><span class="etikett">Ausdehnung</span><span id="eaEs">–</span></div>
+          <div><span class="etikett">Breite × Höhe</span><span id="eaBh">–</span></div>
+        </div>
+      </div>
       <button id="teilen2" class="knopf haupt teilenbreit">Ergebnis teilen</button>
       <details class="info">
         <summary>Was bedeuten diese Werte?</summary>
@@ -71,7 +81,15 @@
         <p><b>Lage der Gruppe</b> sagt, wie weit die Mitte deiner Gruppe von der Scheibenmitte entfernt ist. Die Lage hängt vor allem von der Einstellung der Visierung ab.</p>
         <p><b>Warum mindestens 5 Treffer?</b> Auch eine perfekt eingestellte Waffe streut. Bei wenigen Schüssen liegt die Gruppe deshalb oft zufällig etwas neben der Mitte. Groupie prüft, ob die Abweichung größer ist, als es der Zufall erklären kann – erst dann ist sie belastbar.</p>
         <p><b>Je mehr Schüsse, desto genauer</b> werden alle Werte. Zehn Schüsse sind deutlich aussagekräftiger als fünf.</p>
+        <div class="nurEA">
+          <p><b>± beim Fleck:</b> So genau ist der Fleck bei dieser Trefferzahl bestimmt (eine Standardabweichung). Bei 5 Schüssen rund ±25 %, bei 10 rund ±17 %, bei 20 rund ±11 %. Kleinere Unterschiede zwischen zwei Serien sind Zufall.</p>
+          <p><b>Streuung σ</b> ist die Standardabweichung der Schüsse je Richtung (Rayleigh-Modell, um die Gruppenmitte, für kleine Trefferzahlen korrigiert). Der Fleck ist 2,355 · σ.</p>
+          <p><b>Mittlerer Radius</b> ist der durchschnittliche Abstand der Treffer von der Gruppenmitte.</p>
+          <p><b>Ausdehnung</b> ist der größte Abstand zweier Treffer (Mitte zu Mitte), <b>Breite × Höhe</b> die Abmessung des Rechtecks um alle Treffer. Beide hängen an den äußersten Schüssen und wachsen mit der Trefferzahl – zum Vergleich von Serien mit verschiedener Schusszahl taugt deshalb nur der Fleck.</p>
+          <p><b>p-Wert bei der Lage:</b> Wahrscheinlichkeit, dass eine so große Abweichung von der Mitte allein durch die Streuung zustande kommt. Unter 0,05 gilt sie als echt – dann lohnt ein Blick auf die Visierung.</p>
+        </div>
       </details>
+      <label class="easchalter"><span>Expertenansicht</span><input type="checkbox" id="ea" role="switch"></label>
     </aside>
 
     </div>

@@ -3,7 +3,7 @@ import { APP_VERSION } from './version';
 import { SCHEIBEN, type Scheibe, zonenWerte } from './scheiben';
 import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
-  zuMm, zuPixel, type Kalibrierung,
+  zuMm, zuPixel, type Kalibrierung, expertenwerte,
 } from './auswertung';
 import { MIN_TREFFER_LAGE, type Punkt, runderUmriss } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
@@ -92,6 +92,15 @@ $<HTMLInputElement>('foto').onchange = (e) => {
 $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
+// Expertenansicht: zusätzliche Kennzahlen und Erklärungen, Einstellung wird im Browser gemerkt
+const eaBox = $<HTMLInputElement>('ea');
+try { eaBox.checked = localStorage.getItem('groupie.experte') === '1'; } catch { /* kein Speicher */ }
+document.body.classList.toggle('ea', eaBox.checked);
+eaBox.onchange = () => {
+  document.body.classList.toggle('ea', eaBox.checked);
+  try { localStorage.setItem('groupie.experte', eaBox.checked ? '1' : '0'); } catch { /* egal */ }
+  ergebnisZeigen();
+};
 // Hinweis nur für iPhone/iPad im normalen Safari (nicht als Home-Bildschirm-App): dort löscht Safari Offline-Daten nach ca. 7 Nutzungstagen
 {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -537,7 +546,20 @@ function ergebnisZeigen() {
   if (e.anzahl < MIN_TREFFER_LAGE) hinweis = `Für eine Aussage zur Lage braucht es mindestens ${MIN_TREFFER_LAGE} Treffer.`;
   else if (e.lage && !e.lage.belastbar) hinweis = 'Die Abweichung der Lage kann bei dieser Streuung noch Zufall sein.';
   else if (e.lage) hinweis = `Die Gruppe liegt deutlich neben der Mitte (${lageText(e.lage.versatz)}). Das ist mehr, als der Zufall erklärt.`;
+  // Expertenansicht: p-Wert hinter dem Hinweis, Unsicherheit, weitere Kennzahlen
+  const de = (x: number, k = 0) => x.toFixed(k).replace('.', ',');
+  const ea = eaBox.checked;
+  if (ea && hinweis && e.lage && e.anzahl >= MIN_TREFFER_LAGE) {
+    const pText = e.lage.p < 0.01 ? 'p < 0,01' : `p = ${de(e.lage.p, 2)}`;
+    hinweis = hinweis.replace(/\.$/, '') + ` (${pText}).`;
+  }
   $('lagehinweis').textContent = hinweis;
+  const w = expertenwerte(z.treffer.map((p) => zuMm(p, z.kal!)));
+  $('unsicher').textContent = w ? `± ${Math.round(w.unsicherheit * 100)} % (bei ${e.anzahl} Treffern)` : '';
+  $('eaSigma').textContent = w ? `${de(w.sigma, w.sigma < 10 ? 1 : 0)} mm` : '–';
+  $('eaMr').textContent = w ? `${de(w.mittlererRadius, w.mittlererRadius < 10 ? 1 : 0)} mm` : '–';
+  $('eaEs').textContent = w ? `${Math.round(w.ausdehnung)} mm` : '–';
+  $('eaBh').textContent = w ? `${Math.round(w.breite)} × ${Math.round(w.hoehe)} mm` : '–';
 }
 
 function aktualisieren() {

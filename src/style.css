@@ -38,6 +38,17 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 12px 0; }
 .zahlen div { display: flex; flex-direction: column; gap: 2px; font-size: 20px; font-weight: 700; }
 .lagehinweis { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--creme); font-size: 15px; line-height: 1.45; }
+body:not(.ea) .nurEA { display: none !important; }
+.unsicher { font-size: 14px; font-weight: 700; color: var(--grau, #5F594F); }
+.experte { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linie); }
+.experte h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; border-left: 5px solid var(--rot); padding-left: 8px; }
+.eagrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.eagrid div { display: flex; flex-direction: column; gap: 2px; font-size: 17px; font-weight: 700; }
+.easchalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linie); font-size: 15px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.easchalter input { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; background: #C9C3B8; position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+.easchalter input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
+.easchalter input:checked { background: var(--rot); }
+.easchalter input:checked::after { left: 23px; }
 .info { margin-top: 12px; font-size: 15px; line-height: 1.55; }
 .info summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .fuss { margin-top: 18px; font-size: 13px; color: var(--grau); }
