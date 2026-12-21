@@ -13,6 +13,17 @@ Auswertung vieler Groupie-Ergebnisbilder über die Zeit. Stand: 21.12.2026, Konz
 - **Wie die Bilder auf den Rechner kommen, ist nicht Aufgabe der App** (Fotos, WhatsApp-Archiv, Mail … – jeder, wie er will).
   Die App nimmt einfach Bilddateien entgegen; keine Anleitung dazu, keine Hinweise in Groupie.
 
+## Aufbau im Repository (Vorschlag, noch nicht umgesetzt)
+
+Gemeinsames Repository, aber klar getrennt:
+
+- `src/kern/` – gemeinsamer Kern ohne Bedienoberfläche: `stats.ts`, `ergebnisformat.ts`, `scheiben.ts`,
+  QR-Teil von `angaben.ts`. Regel: Kern importiert nichts aus den Apps; jede Änderung nur mit Tests.
+- `src/groupie/` und `src/verlauf/` – die beiden Apps, die nur den Kern nutzen, nie einander.
+- Getrennte Builds (`dist/groupie`, `dist/verlauf`), getrennte Versionsnummern, getrennte Ordner auf dem Server.
+- Ein Testlauf prüft beide: insbesondere den Rundweg „Groupie schreibt Bild/QR → Verlauf liest“.
+- Umbau erst, wenn `phase2` in `main` zusammengeführt ist (vermeidet Konflikte).
+
 ## Ausbaustufen (Vorschlag)
 
 1. Bilder laden (Mehrfachauswahl, am PC Ziehen ins Fenster), Daten lesen (PNG-Daten, sonst QR), Duplikate erkennen,
