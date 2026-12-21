@@ -6,7 +6,11 @@ Auswertung vieler Groupie-Ergebnisbilder über die Zeit. Stand: 21.12.2026, Konz
 
 - **Name: GroupieTour** – „eine Reise durch die Groupie-Daten“, Platz für viele Aspekte.
 - **Logo:** gleiche Wortmarke, Farben und Schrift wie Groupie; eigenes Symbol: **drei O-Ringe, von groß nach klein**
-  (der Fleck wird über die Zeit kleiner). Entwürfe stehen noch aus.
+  (der Fleck wird über die Zeit kleiner). **Entschieden: Variante „Reihe“** – drei Ringe nebeneinander auf einer
+  Grundlinie, groß → klein, Gruppe darin jeweils enger (Entwurf „Tour1“ im Design „Groupie Logo-Entwürfe“).
+  Bewusst gegen „Treppe“: eine fallende Linie wirkt psychologisch wie „geht bergab“. Dass das App-Symbol quadratisch
+  dadurch klein wirkt, wird in Kauf genommen. Verworfen: Route (Striche undeutlich), Kette (wirkt nicht wie Kette),
+  Stapel (überdeckt zu viel), Dreieck (wirkt hingeworfen).
 
 - **Eigene Seite/App im selben Repository** (z. B. vfs93.de/groupie/tour/), nutzt `ergebnisformat.ts` und `stats.ts`
   gemeinsam mit Groupie. Spätere Integration möglich, Groupie selbst bleibt schlank.
