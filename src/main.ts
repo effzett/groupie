@@ -92,6 +92,12 @@ $<HTMLInputElement>('foto').onchange = (e) => {
 $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
+// Hinweis nur für iPhone/iPad im normalen Safari (nicht als Home-Bildschirm-App): dort löscht Safari Offline-Daten nach ca. 7 Nutzungstagen
+{
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const alsApp = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+  $('ioshinweis').hidden = !(ios && !alsApp);
+}
 // Hüllkurve: rein optisch, Einstellung wird gemerkt
 const huelleBox = $<HTMLInputElement>('huelle');
 try { huelleBox.checked = localStorage.getItem('groupie.huelle') === '1'; } catch { /* kein Speicher */ }
