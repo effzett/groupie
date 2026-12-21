@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#17181C" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>GroupieTour – Entwurf</title>
+  </head>
+  <body>
+    <header class="kopf">
+      <img class="wortmarke" src="./wortmarke.svg" alt="GroupieTour" />
+      <span class="motto">Eine Reise durch deine Groupie-Ergebnisse.</span>
+    </header>
+
+    <p class="entwurf"><b>Klick-Entwurf.</b> So könnte GroupieTour aussehen. Gezeigt werden erfundene Beispieldaten;
+      Bilder werden noch nicht eingelesen.</p>
+
+    <section class="leiste">
+      <label class="knopf haupt">Ordner laden<input id="ordner" type="file" webkitdirectory multiple hidden /></label>
+      <label class="knopf">Bilder wählen<input id="bilder" type="file" accept="image/*" multiple hidden /></label>
+      <span class="status" id="status">Beispieldaten: 20 Serien</span>
+    </section>
+
+    <section class="filter">
+      <label>Entfernung <select id="entfernung"><option>25 m</option><option>10 m</option><option>50 m</option></select></label>
+      <label>Zeitraum <select id="zeitraum"><option value="0">alles</option><option value="90">letzte 3 Monate</option><option value="30">letzter Monat</option></select></label>
+    </section>
+
+    <nav class="reiter" role="tablist">
+      <button role="tab" data-ansicht="verlauf" aria-selected="true">Verlauf</button>
+      <button role="tab" data-ansicht="vergleich" aria-selected="false">Vergleich</button>
+      <button role="tab" data-ansicht="gesamt" aria-selected="false">Gesamtbild</button>
+      <button role="tab" data-ansicht="serien" aria-selected="false">Serien</button>
+    </nav>
+
+    <main>
+      <section class="ansicht" id="verlauf">
+        <div class="karte">
+          <h2>Dein Fleck über die Zeit</h2>
+          <div class="diagramm" id="verlaufDiagramm"></div>
+          <p class="legende"><span class="pkt"></span> eine Serie &nbsp; <span class="strich"></span> statistische Unsicherheit &nbsp; <span class="trend"></span> Trend (gleitender Median)</p>
+        </div>
+        <div class="kennzahlen" id="kennzahlen"></div>
+      </section>
+
+      <section class="ansicht" id="vergleich" hidden>
+        <div class="karte">
+          <h2>Vergleichen</h2>
+          <label class="wahlzeile">Vergleiche nach <select id="merkmal">
+            <option value="munition">Munition</option><option value="waffe">Waffe</option>
+            <option value="anschlag">Anschlag</option><option value="form">Tagesform</option></select></label>
+          <div class="diagramm" id="vergleichDiagramm"></div>
+          <p class="hinweis">Jeder Punkt ist eine Serie, der rote Strich der Median. Unterschiede unter etwa 20&nbsp;% sind bei wenigen Serien
+            meist Zufall – erst bei rund 10 Serien je Gruppe wird es aussagekräftig. Tagesform am besten <i>vor</i> der Serie eintragen.</p>
+        </div>
+      </section>
+
+      <section class="ansicht" id="gesamt" hidden>
+        <div class="karte">
+          <h2>Alle Treffer auf einer Scheibe</h2>
+          <div class="diagramm scheibe" id="gesamtDiagramm"></div>
+          <div class="kennzahlen innen" id="gesamtWerte"></div>
+          <p class="legende">Ältere Serien blass, neuere kräftig. Der rote Kreis ist der gemeinsame Fleck, das Kreuz die mittlere Lage.</p>
+        </div>
+      </section>
+
+      <section class="ansicht" id="serien" hidden>
+        <div class="karte tabelle">
+          <table id="tabelle"></table>
+        </div>
+      </section>
+    </main>
+
+    <section class="sichern">
+      <span class="etikett">Auswertung sichern</span>
+      <div class="knoepfe">
+        <button class="knopf" id="alsBild">Als Bild</button>
+        <button class="knopf" id="drucken">Drucken / PDF</button>
+        <button class="knopf" id="csv">Tabelle (CSV)</button>
+      </div>
+      <p class="hinweis">GroupieTour speichert nichts im Browser. Deine geteilten Groupie-Bilder sind das Archiv – einfach wieder laden.</p>
+    </section>
+
+    <div class="toast" id="toast" hidden></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
