@@ -81,3 +81,5 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   bzw. test2/+tourtest2/ testen, danach in die Produktion übernehmen.
 - Beim ersten Wiederverwenden von test/: Mitglieder haben noch Home-Bildschirm-Symbole auf test/. Deshalb test/ nach dem
   Umzug einige Wochen nur als Hinweisseite („Groupie ist umgezogen → groupie/groupie/“) betreiben, erst dann neu belegen.
+- Rollen danach: test2/+tourtest2/ = Entwicklerversion (nur Frank, nie öffentlich, sofort weiter nutzbar);
+  test/+tourtest/ = Vorabtest für Mitglieder, erst nach der Übergangszeit mit Hinweisseite wieder belegen.
