@@ -77,3 +77,7 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
 - Achtung: localStorage gilt für die ganze Domain, nicht pro Ordner – Einstellungen (Expertenansicht, Angaben)
   teilen sich alle Groupie-Versionen. Bei Bedarf Schlüssel mit Ordnerpräfix versehen.
 - Beim Umzug von test/ nach groupie/groupie/ müssen Mitglieder das Home-Bildschirm-Symbol neu anlegen.
+- Ablauf ab dann: Produktion in groupie/groupie/ und groupie/tour/ bleibt ungestört; neue Versionen in test/+tourtest/
+  bzw. test2/+tourtest2/ testen, danach in die Produktion übernehmen.
+- Beim ersten Wiederverwenden von test/: Mitglieder haben noch Home-Bildschirm-Symbole auf test/. Deshalb test/ nach dem
+  Umzug einige Wochen nur als Hinweisseite („Groupie ist umgezogen → groupie/groupie/“) betreiben, erst dann neu belegen.
