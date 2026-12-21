@@ -25,6 +25,14 @@ Auswertung vieler Groupie-Ergebnisbilder über die Zeit. Stand: 21.12.2026, Konz
   andere Mitglieder erzeugt. Fremde Bilder lassen sich ohnehin nicht zuverlässig erkennen.
 - **Wie die Bilder auf den Rechner kommen, ist nicht Aufgabe der App** (Fotos, WhatsApp-Archiv, Mail … – jeder, wie er will).
   Die App nimmt einfach Bilddateien entgegen; keine Anleitung dazu, keine Hinweise in Groupie.
+- **Zeitverlauf ist die wichtigste Auswertung** (Fleck über die Zeit).
+- **Vergleiche nach Merkmalen** (Waffe, Munition, Anschlag, Tagesform …) **wählt der Nutzer selbst aus**, keine
+  automatische Rangliste („bestes Merkmal“), keine Signifikanzaussagen. Begründung: Ein Fleck schwankt schon rein
+  statistisch um ca. 1/(2√(n−1)) (5 Schuss ±25 %, 10 Schuss ±17 %), dazu Tagesschwankung; bei vielen Vergleichen
+  findet man immer einen Zufallssieger; Merkmale hängen zusammen (z. B. neue Munition meist aufgelegt getestet).
+  Darstellung als Vorschlag: jede Serie ein Punkt, Median je Ausprägung, Anzahl Serien, Unsicherheit sichtbar,
+  bei wenigen Serien Hinweis „zu wenig Daten“. Sinnvoll auch: Lage je Waffe/Munition (Treffpunktverschiebung).
+  Hinweis für Schützen: Tagesform vor der Serie eintragen, sonst beschreibt sie nur das Ergebnis.
 
 ## Aufbau im Repository (Vorschlag, noch nicht umgesetzt)
 
