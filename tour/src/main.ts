@@ -13,6 +13,8 @@ let befunde: Befund[] = [];
 let beispiel = false;
 let ansicht = 'verlauf';
 let liest = false;
+/** Filter „ab Visierverstellung“: Zeitpunkt der Serie mit der Visier-Notiz */
+let abVisier: Serie | null = null;
 
 // ---------- Einlesen ----------
 async function einlesen(dateien: File[]) {
@@ -48,7 +50,7 @@ async function einlesen(dateien: File[]) {
 }
 
 function leeren() {
-  serien = []; befunde = []; beispiel = false;
+  serien = []; befunde = []; beispiel = false; abVisier = null;
   filterVorschlagen(); alles();
 }
 
@@ -67,6 +69,7 @@ function filterLesen(): Filter {
   const e = $<HTMLSelectElement>('entfernung').value;
   const von = $<HTMLInputElement>('von').value, bis = $<HTMLInputElement>('bis').value;
   return {
+    abZeit: abVisier?.zeit,
     von: von ? new Date(von + 'T00:00') : undefined,
     bis: bis ? new Date(bis + 'T00:00') : undefined,
     entfernung: e === 'alle' ? 'alle' : Number(e),
@@ -112,6 +115,8 @@ function alles() {
   const d = filtern(serien, f);
   $('status').textContent = beispiel ? 'Beispieldaten: 20 erfundene Serien' : `${serien.length} Serie${serien.length === 1 ? '' : 'n'} geladen`;
   $('anzahlGezeigt').textContent = d.length === serien.length ? `alle ${d.length} Serien` : `${d.length} von ${serien.length} Serien`;
+  $('visierChip').hidden = !abVisier;
+  if (abVisier) $('visierText').textContent = `ab Visierverstellung ${abVisier.zeit.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${abVisier.zeit.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} („${abVisier.angaben?.notiz ?? ''}“)`;
   $('mischHinweis').hidden = !(f.entfernung === 'alle' && new Set(d.map((s) => s.entfernungM ?? -1)).size > 1);
   zeichnen(d);
 }
@@ -169,6 +174,7 @@ $('beispielWeg').addEventListener('click', (e) => { e.preventDefault(); leeren()
 
 for (const id of ['entfernung', 'von', 'bis', 'scheibe', 'minTreffer', 'ohneEntfernung']) $(id).addEventListener('change', alles);
 $('filterZurueck').addEventListener('click', () => {
+  abVisier = null;
   $<HTMLInputElement>('von').value = ''; $<HTMLInputElement>('bis').value = '';
   $<HTMLSelectElement>('minTreffer').value = '2'; $<HTMLSelectElement>('scheibe').value = 'alle';
   $<HTMLInputElement>('ohneEntfernung').checked = true;
@@ -264,9 +270,16 @@ function blaettern(r: number) {
   if (n >= 0 && n < gezeigt.length) { bildIndex = n; bildAktualisieren(); }
 }
 document.addEventListener('click', (e) => {
+  const v = (e.target as Element).closest?.('[data-visier]');
+  if (v) {
+    const s = serien.find((x) => x.nr === Number(v.getAttribute('data-visier'))) ?? null;
+    abVisier = abVisier && s && abVisier.nr === s.nr ? null : s;   // zweites Antippen hebt den Filter auf
+    alles(); return;
+  }
   const z = (e.target as Element).closest?.('[data-nr]');
   if (z && !(e.target as Element).closest('dialog')) bildZeigen(Number(z.getAttribute('data-nr')));
 });
+$('visierWeg').addEventListener('click', () => { abVisier = null; alles(); });
 $('bildZu').addEventListener('click', () => $<HTMLDialogElement>('bildDialog').close());
 $('bildZurueck').addEventListener('click', () => blaettern(-1));
 $('bildWeiter').addEventListener('click', () => blaettern(1));

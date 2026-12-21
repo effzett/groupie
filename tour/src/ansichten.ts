@@ -74,8 +74,12 @@ function visierMarken(d: readonly Serie[], x: (s: Serie) => number, oben: number
   const rechtsRand = Math.max(...d.map(x));
   return d.filter(visierNotiz).map((s) => {
     const px = x(s), links = rechtsRand - px < 140;
-    return `<line x1="${px}" x2="${px}" y1="${oben}" y2="${unten}" stroke="#8A6D1F" stroke-width="1.5" stroke-dasharray="5 4"/>` +
-      `<text x="${links ? px - 4 : px + 4}" y="${oben + 11}" text-anchor="${links ? 'end' : 'start'}" font-size="11" fill="#8A6D1F">${esc(s.angaben!.notiz!.slice(0, 24))}</text>`;
+    const ty = px < 110 ? oben + 27 : oben + 11; // ganz links nicht über die Beschriftung „rechts“/„hoch“
+    return `<g class="klickbar visiermarke" data-visier="${s.nr}"><title>Antippen: nur Serien ab dieser Visierverstellung zeigen</title>` +
+      `<rect x="${px - 8}" y="${oben}" width="16" height="${unten - oben}" fill="transparent"/>` +
+      `<rect x="${links ? px - 150 : px}" y="${ty - 13}" width="150" height="18" fill="transparent"/>` +
+      `<line x1="${px}" x2="${px}" y1="${oben}" y2="${unten}" stroke="#8A6D1F" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+      `<text x="${links ? px - 4 : px + 4}" y="${ty}" text-anchor="${links ? 'end' : 'start'}" font-size="11" font-weight="600" fill="#8A6D1F" text-decoration="underline">${esc(s.angaben!.notiz!.slice(0, 24))}</text></g>`;
   }).join('');
 }
 

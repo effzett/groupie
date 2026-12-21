@@ -50,6 +50,7 @@
       <label id="scheibeBox">Scheibe <select id="scheibe"></select></label>
       <label>mind. <select id="minTreffer"><option value="2">2</option><option value="5">5</option><option value="10">10</option></select> Treffer</label>
       <button class="knopf klein" id="filterZurueck" type="button">Filter zurücksetzen</button>
+      <span class="chip" id="visierChip" hidden><span id="visierText"></span><button type="button" id="visierWeg" aria-label="Filter aufheben">×</button></span>
       <span class="gezeigt" id="anzahlGezeigt"></span>
     </section>
 
@@ -77,7 +78,7 @@
               <b class="rotschrift">Rot</b> wird es nur, wenn die Abweichung sicher (mehr als doppelt so groß wie ihre Unsicherheit) und
               relevant ist (mindestens 5&nbsp;mm und 10&nbsp;% des Flecks). Gemessen wird ab Scheibenmitte – wer bewusst tiefer hält, hat
               einen gewollten Versatz. Nach dem Verstellen des Visiers mit „von“ ab diesem Tag filtern; eine Notiz mit „Visier“
-              (z.&nbsp;B. „Visier 2 rechts“) erscheint als gestrichelte Linie.</p>
+              (z.&nbsp;B. „Visier 2 rechts“) erscheint als gestrichelte Linie – antippen zeigt nur noch die Serien ab dieser Verstellung.</p>
           </div>
           <div class="kennzahlen" id="kennzahlen"></div>
         </section>

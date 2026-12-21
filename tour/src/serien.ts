@@ -85,6 +85,8 @@ export function schluessel(s: Serie): string {
 export interface Filter {
   von?: Date; // einschließlich
   bis?: Date; // einschließlich (ganzer Tag)
+  /** ab genau diesem Zeitpunkt (z. B. ab der Serie mit Visierverstellung) */
+  abZeit?: Date;
   /** 'alle' oder Entfernung in m */
   entfernung: 'alle' | number;
   /** Serien ohne Entfernung (z. B. aus Groupie V1) bei gewählter Entfernung mitnehmen */
@@ -96,6 +98,7 @@ export interface Filter {
 export function filtern(serien: readonly Serie[], f: Filter): Serie[] {
   return serien.filter((s) => {
     if (f.von && s.zeit < f.von) return false;
+    if (f.abZeit && s.zeit < f.abZeit) return false;
     if (f.bis && s.zeit >= new Date(f.bis.getFullYear(), f.bis.getMonth(), f.bis.getDate() + 1)) return false;
     if (f.entfernung !== 'alle') {
       if (s.entfernungM === undefined) { if (!f.ohneEntfernungMit) return false; }

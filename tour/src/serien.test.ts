@@ -56,6 +56,8 @@ describe('GroupieTour: Serien', () => {
     expect(filtern([v1, v2, v3], { ...f, entfernung: 'alle', bis: new Date(2026, 11, 1) }).map((s) => s.datei)).toEqual(['v2']);
     expect(filtern([v1, v2, v3], { ...f, entfernung: 'alle', minTreffer: 5 })).toEqual([]);
     expect(haeufigsteEntfernung([v1, v2, v3])).toBe(25);
+    expect(filtern([v1, v2, v3], { ...f, entfernung: 'alle', abZeit: v2.zeit }).map((s) => s.datei)).toEqual(['v1', 'v2', 'v3']);
+    expect(filtern([v1, v2, v3], { ...f, entfernung: 'alle', abZeit: v1.zeit }).map((s) => s.datei)).toEqual(['v1', 'v3']);
   });
 
   it('mittlere Lage und Auffälligkeit', () => {

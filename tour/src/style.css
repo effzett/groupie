@@ -96,4 +96,7 @@ tr.klickbar:hover td { background: #FBF7F0; }
 .infozeile { font-size: 15px; font-weight: 600; margin: 10px 2px 2px; line-height: 1.45; }
 .dateizeile { font-size: 12px; color: var(--grau); margin: 0 2px; word-break: break-all; }
 @media print { .bilddialog, .fuss { display: none !important; } }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: #FFF6D9; border: 1px solid #EBD9A0; color: #6B5417; border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; font-weight: 600; }
+.chip button { border: 0; background: #EBD9A0; color: #6B5417; width: 26px; height: 26px; border-radius: 50%; font-size: 17px; line-height: 1; cursor: pointer; }
+.visiermarke:hover line { stroke-width: 3; }
 [hidden] { display: none !important; }
