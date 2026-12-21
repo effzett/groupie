@@ -14,6 +14,11 @@ Auswertung vieler Groupie-Ergebnisbilder über die Zeit. Stand: 21.12.2026, Konz
 - **Computer und Handy**, Schwerpunkt Computer (ca. 70 %).
 - **Keine dauerhafte Speicherung im Browser.** Die geteilten Bilder sind das Archiv und werden bei Bedarf neu geladen.
 - Alles lokal im Browser, nichts wird hochgeladen.
+- **Laden aus einem Ordner** muss möglich sein (alle Bilder eines Ordners auf einmal, auch Unterordner); daneben
+  Mehrfachauswahl einzelner Bilder. Die Ordnung (eigene/fremde Serien, Waffen, Zeiträume …) macht der Nutzer selbst
+  über seine Ordner.
+- **Keine Personenzuordnung** in den Bildern (kein Name/Kürzel): würde Probleme machen, wenn jemand die Bilder für
+  andere Mitglieder erzeugt. Fremde Bilder lassen sich ohnehin nicht zuverlässig erkennen.
 - **Wie die Bilder auf den Rechner kommen, ist nicht Aufgabe der App** (Fotos, WhatsApp-Archiv, Mail … – jeder, wie er will).
   Die App nimmt einfach Bilddateien entgegen; keine Anleitung dazu, keine Hinweise in Groupie.
 
@@ -37,8 +42,6 @@ Gemeinsames Repository, aber klar getrennt:
 
 ## Offene Fragen
 
-- **Fremde Bilder in der Sammlung** (Bilder aus Vereinsgruppen enthalten keinen Namen): a) nichts tun, b) Serien in der
-  Auswertung abwählbar, c) optionales Kürzel in Groupie (Angaben zur Serie, QR). – Frank denkt noch nach.
-- **Startansicht:** Vorschlag Gesamtbild (alle Treffer auf einer Scheibe, gemeinsamer Fleck/Lage) → Verlauf → Tabelle.
-- **Verschiedene Entfernungen/Scheiben:** Vorschlag mm nur bei gleicher Entfernung, sonst mrad; Serien ohne Entfernung
+- **Startansicht (später):** Vorschlag Gesamtbild (alle Treffer auf einer Scheibe, gemeinsamer Fleck/Lage) → Verlauf → Tabelle.
+- **Verschiedene Entfernungen/Scheiben (später):** Vorschlag mm nur bei gleicher Entfernung, sonst mrad; Serien ohne Entfernung
   gesondert; Gesamtbild auf der häufigsten Scheibe.
