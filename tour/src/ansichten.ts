@@ -1,5 +1,5 @@
 /** Darstellung: Verlauf, Vergleich, Gesamtbild, Tabelle – als SVG/HTML-Text. */
-import { ANSCHLAEGE } from '../../src/angaben';
+import { ANSCHLAEGE, qrText } from '../../src/angaben';
 import { lageText } from '../../src/auswertung';
 import { SCHEIBEN } from '../../src/scheiben';
 import { gesamt, median, type Serie } from './serien';
@@ -85,8 +85,15 @@ function merkmalWert(s: Serie, m: Merkmal): string {
 export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Merkmal) {
   const d = mitFleck(serien);
   if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
-  const gruppen = new Map<string, number[]>();
-  d.forEach((s) => { const w = merkmalWert(s, merkmal); gruppen.set(w, [...(gruppen.get(w) ?? []), s.fleck!]); });
+  // Gleiche Angabe zusammenfassen, auch wenn sie einmal aus dem QR-Code (GROSS, ohne Sonderzeichen)
+  // und einmal aus dem PNG kommt: Schlüssel = QR-Schreibweise, angezeigt wird die schönste Schreibweise.
+  const gruppen = new Map<string, number[]>(), anzeige = new Map<string, string>();
+  d.forEach((s) => {
+    const w = merkmalWert(s, merkmal), k = w === OHNE ? OHNE : qrText(w, 40) || w;
+    gruppen.set(k, [...(gruppen.get(k) ?? []), s.fleck!]);
+    const bisher = anzeige.get(k);
+    if (!bisher || (bisher === bisher.toUpperCase() && w !== w.toUpperCase())) anzeige.set(k, w);
+  });
   const namen = [...gruppen.keys()].sort((a, b) => (a === OHNE ? 1 : b === OHNE ? -1 : gruppen.get(b)!.length - gruppen.get(a)!.length));
   const W = Math.max(300, el.clientWidth || 760), schmal = W < 560, zeile = schmal ? 78 : 56, L = schmal ? 8 : 170, R = 44;
   const H = namen.length * zeile + 36;
@@ -96,8 +103,9 @@ export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Me
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fleck nach ${merkmal}">`;
   for (let v = 0; v <= xmax; v += schritt) svg += `<line x1="${X(v)}" x2="${X(v)}" y1="6" y2="${H - 28}" stroke="#ECE7DD"/><text x="${X(v)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#5F594F">${v}</text>`;
   svg += `<text x="${W - 4}" y="${H - 10}" text-anchor="end" font-size="12" fill="#5F594F">mm</text>`;
-  namen.forEach((name, i) => {
-    const werte = gruppen.get(name)!, wenig = werte.length < 5, farbe = wenig ? '#B3402A' : '#5F594F';
+  namen.forEach((schl, i) => {
+    const name = anzeige.get(schl) ?? schl;
+    const werte = gruppen.get(schl)!, wenig = werte.length < 5, farbe = wenig ? '#B3402A' : '#5F594F';
     const mitte = 10 + i * zeile + zeile / 2, y = schmal ? mitte + 6 : mitte;
     const anzahl = `${werte.length} Serie${werte.length === 1 ? '' : 'n'}${wenig ? (schmal ? ' – zu wenig' : ' – zu wenig Daten') : ''}`;
     if (schmal) svg += `<text x="0" y="${mitte - 20}" font-size="15" font-weight="600" fill="#17181C">${esc(name)}<tspan font-size="12" font-weight="400" fill="${farbe}"> · ${anzahl}</tspan></text>`;

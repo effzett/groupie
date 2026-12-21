@@ -1,0 +1,13 @@
+Erfundene Groupie-Ergebnisbilder zum Testen von GroupieTour (jedes Bild trägt sichtbar „TESTDATEN“).
+Erzeugt mit tour/testbilder/erzeugen.py (Python: segno, Pillow) – gleiche QR-Kurzform und gleicher PNG-Datenblock wie Groupie.
+
+34 Serien vom 6.8. bis 16.12.2026, Fleck wird langsam kleiner:
+- mail/      Original-PNGs mit Datenblock (9 Stück)
+- whatsapp/  verkleinerte JPEGs wie nach WhatsApp, nur der QR-Code trägt die Daten (30 Stück)
+- sonstiges/ kein Groupie-Bild, fremder QR-Code, sehr kleines Bild, Textdatei
+
+Erwartet beim Einlesen des ganzen Ordners: 34 Serien, 6 doppelt (5× gleiche Serie als PNG und als WhatsApp-JPEG,
+1× „sehr-klein.jpg“ = verkleinerte Kopie einer Serie; wird sie nicht gelesen, sind es 5),
+2 ohne Groupie-Daten (Foto, fremder QR-Code), 4 andere Dateien übersprungen,
+1 Serie mit nur 1 Treffer (ohne Fleck), 2 Serien mit großem QR-Code (45 und 72 Treffer),
+Serien ohne Entfernung (Groupie V1) bis ca. 20.9., danach meist mit 25 m, einige 10 m und 50 m.
