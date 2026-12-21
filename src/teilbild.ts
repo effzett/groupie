@@ -56,7 +56,8 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
 
   // Kopf mit Wortmarke
   const wm = await ladeBild('./wortmarke.svg');
-  if (wm) { const h = 62, w = (wm.width / wm.height) * h || 300; g.drawImage(wm, 40, 26, w, h); }
+  // Seitenverhältnis fest aus der viewBox – manche Android-Browser melden für SVG falsche Bildmaße
+  if (wm) { const h = 62, w = h * (4318 / 1010); g.drawImage(wm, 40, 26, w, h); }
   g.fillStyle = '#5F594F'; g.font = '26px -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.textAlign = 'right';
   g.fillText('Hauptsache, die Gruppe stimmt.', B - 40, 70);
 
