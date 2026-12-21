@@ -1,0 +1,50 @@
+# Groupie – Arbeitsstand und Übergabe
+
+Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (Mensch oder Claude).
+
+## Wo was liegt
+
+| Was | Wo |
+|---|---|
+| Quellcode (Git) | `~/WebProjects/groupie` → GitHub `effzett/groupie` |
+| Website (kein Git) | `~/Documents/vfs93Website/vfs93ev` → per FileZilla nach Strato (`vfs93.de`) |
+| Infoseite | `vfs93ev/groupie/index.html` (mit Video `groupie-video.mp4/.jpg`) |
+| Testversion Mitglieder | `vfs93ev/groupie/test/` → vfs93.de/groupie/test |
+| Testversion Frank (Phase 2) | `vfs93ev/groupie/test2/` → vfs93.de/groupie/test2 (nirgends verlinkt, `noindex`) |
+| Rohmaterial Video/Audio | `vfs93ev/groupie/Footage/` – **nicht hochladen** |
+
+## Zweige
+
+- `main` – Phase 1, Stand der Mitglieder-Testversion (0.10.2).
+- `phase2` – Expertenansicht (0.14.0): Unsicherheit, σ, mittl. Radius, Ausdehnung, Breite×Höhe, p-Wert,
+  Entfernung (mrad/MOA), Angaben zur Serie, Expertenabschnitt im Teilen-Bild, QR-Format GR2.
+- Fehlerbehebungen für die Mitglieder auf `main`, danach per `cherry-pick` nach `phase2`.
+- Geplant: nach der Testphase `phase2` in `main` zusammenführen und nach `vfs93ev/groupie/` (ersetzt die Infoseite
+  bzw. ergänzt sie) ausrollen.
+
+## Ablauf je Version
+
+1. Lokal ändern, `npm test`, `npm run build`, Versionsnummer in `src/version.ts` erhöhen.
+2. `dist/*` nach `vfs93ev/groupie/test/` (von `main`) bzw. `test2/` (von `phase2`) kopieren.
+3. **Nur bei test2** danach anpassen: in `index.html` `<meta name="robots" content="noindex, nofollow" />`
+   einfügen; in `manifest.webmanifest` `name` = „Groupie Test 2“, `short_name` = „Groupie T2“.
+4. Commit; Frank pusht (`git push origin main` bzw. `git push`) und lädt den Ordner hoch.
+5. Auf dem Handy zweimal neu laden (Service Worker), Versionsnummer unten prüfen.
+
+## Wichtige Entscheidungen
+
+- Web-App (PWA), offline-fähig, keine Installation, keine Server-Speicherung. Gedächtnis = geteiltes Ergebnisbild.
+- QR-Code ist der robuste Datenträger (übersteht WhatsApp/JPEG); PNG-Daten (iTXt) gehen bei Messengern verloren.
+  Format: `docs/ergebnisformat.md` (GR1 ohne, GR2 mit Zusatzangaben; ≤30 Treffer kleiner QR, 31–120 großer QR).
+- Fleck = 2·CEP50 um die Gruppenmitte (Rayleigh, für kleine n korrigiert); nicht durch Trefferzahl teilen.
+- Expertenansicht standardmäßig aus; Entfernung wird nicht gemerkt (25 m vorbelegt); Angaben zur Serie nur 6 h vorbelegt.
+- Service Worker: Cache je Ordner (`groupie:<scope>:v3`), damit sich test/test2/groupie nicht gegenseitig löschen.
+- Infoseite: Nr. 10 (Speed) nicht erwähnen; keine Anspielungen auf die Kimme; Video unten, nicht prominent.
+
+## Offene Ideen (bewusst zurückgestellt)
+
+- Phase 3: automatische Kalibrierung (zwei konzentrische Kreise reichen für Perspektive) und Treffererkennung als
+  Vorschlag – aufwendig, erst nach Rückmeldungen.
+- Separate Verlauf-App (Web), die geteilte Bilder einliest (QR mit ZXing-tauglichem Leser, nicht OpenCV).
+- Kalibrierhilfe Nr. 10 (Achslinie X–10) – verworfen als zu kompliziert.
+- Doppelter Knopf „Ergebnis teilen“ – vorerst so lassen.
