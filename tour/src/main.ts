@@ -3,6 +3,7 @@ import './style.css';
 import { beispielSerien } from './beispiel';
 import { csv, gesamtbild, kennzahlen, lageKennzahlen, lageVerlauf, serieInfo, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
 import { TOUR_VERSION } from './version';
+import { bildAusgeben, bildErzeugen, kachelnLesen } from './bild';
 import { dateiLesen, istBild, type Befund } from './lesen';
 import { filtern, haeufigsteEntfernung, schluessel, type Filter, type Serie } from './serien';
 
@@ -235,7 +236,32 @@ $('csv').addEventListener('click', () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
-$('alsBild').addEventListener('click', () => meldung('„Als Bild speichern“ kommt später.'));
+$('alsBild').addEventListener('click', async () => {
+  if (ansicht === 'serien') { meldung('Die Tabelle bitte als CSV oder über Drucken / PDF sichern.'); return; }
+  const d = filtern(serien, filterLesen()).sort((a, b) => +a.zeit - +b.zeit);
+  if (!d.length) { meldung('Keine Serien zum Speichern.'); return; }
+  const tag = (z: Date) => z.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const f = filterLesen();
+  const ent = f.entfernung === 'alle' ? 'alle Entfernungen' : `${f.entfernung} m${f.ohneEntfernungMit && serien.some((s) => s.entfernungM === undefined) ? ' (und ohne Angabe)' : ''}`;
+  const zeilen = [`${d.length} Serien · ${tag(d[0].zeit)} – ${tag(d[d.length - 1].zeit)} · ${ent}`];
+  if (abVisier) zeilen.push($('visierText').textContent ?? '');
+  if (beispiel) zeilen.push('Beispieldaten (erfunden)');
+  const titel = ansicht === 'verlauf' ? $('verlaufTitel').textContent ?? ''
+    : ansicht === 'vergleich' ? `Vergleich nach ${$<HTMLSelectElement>('merkmal').selectedOptions[0].text}` : 'Alle Treffer auf einer Scheibe';
+  const svg = document.querySelector<SVGSVGElement>(`#${ansicht} .diagramm svg`);
+  const kacheln = kachelnLesen(ansicht === 'verlauf' ? $('kennzahlen') : ansicht === 'gesamt' ? $('gesamtWerte') : null);
+  const heute = new Date();
+  const knopf = $<HTMLButtonElement>('alsBild'); knopf.disabled = true;
+  try {
+    const blob = await bildErzeugen({ titel, zeilen, svg, kacheln, fuss: `GroupieTour ${TOUR_VERSION} · erstellt am ${tag(heute)}`, dateiname: '' });
+    const p2 = (v: number) => String(v).padStart(2, '0');
+    const name = `groupietour-${ansicht}-${heute.getFullYear()}-${p2(heute.getMonth() + 1)}-${p2(heute.getDate())}.png`;
+    const r = await bildAusgeben(blob, name);
+    if (r === 'gespeichert') meldung(`Bild gespeichert: ${name}`);
+  } catch (e) {
+    meldung('Bild konnte nicht erstellt werden: ' + (e instanceof Error ? e.message : String(e)));
+  } finally { knopf.disabled = false; }
+});
 
 // Ordnerauswahl gibt es auf iPhone/iPad nicht – dort nur Bilder wählen
 if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
