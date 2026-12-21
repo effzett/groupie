@@ -435,6 +435,7 @@ async function ergebnisTeilen() {
       overlay: (g, s) => overlayZeichnen(g, s),
       zeilen, fleck: e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : '–',
       titel: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
+      anzahl: e.anzahl, qrInfo: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
       ...((): { daten: string; qr: string | null } => { const dat = ergebnisDaten({
         app: APP_VERSION, zeit: isoMitZone(new Date()),
         scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien },

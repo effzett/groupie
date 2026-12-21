@@ -43,8 +43,11 @@ describe('QR-Kurzform', () => {
     expect(z.kaliberMm).toBe(9);
     expect(z.treffer).toEqual([[12.3, -4.1], [-299.9, 250], [0, 0]]);
   });
-  it('mehr als 30 Treffer: kein QR-Code', () => {
-    const viele = { ...d, treffer: Array.from({ length: 31 }, () => [1, 1] as [number, number]) };
-    expect(qrKurzform(viele)).toBeNull();
+  it('bis 120 Treffer QR-Code, darüber keiner', () => {
+    const n = (k: number) => ({ ...d, treffer: Array.from({ length: k }, (_, i) => [i / 10, -i] as [number, number]) });
+    const k120 = qrKurzform(n(120))!;
+    expect(qrLesen(k120)!.treffer).toHaveLength(120);
+    expect(qrLesen(k120)!.treffer[119]).toEqual([11.9, -119]);
+    expect(qrKurzform(n(121))).toBeNull();
   });
 });

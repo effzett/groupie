@@ -98,7 +98,10 @@ export function ergebnisAusPng(png: Uint8Array): ErgebnisV1 | null {
  *  - TREFFER: je Treffer 6 Zeichen Basis 36: x und y in 0,1 mm, jeweils + 3000 (Bereich ±300 mm)
  */
 export const QR_PRAEFIX = 'GR1';
-export const QR_MAX_TREFFER = 30;
+/** Bis hierhin passt der QR-Code klein ins Ergebnisfeld, darüber kommt er groß in einen eigenen Abschnitt. */
+export const QR_KLEIN_MAX_TREFFER = 30;
+/** Obergrenze für den QR-Code überhaupt (großer Abschnitt, ≥ 4 px je Modul). */
+export const QR_MAX_TREFFER = 120;
 const B36 = 36 ** 3;
 
 function zahl36(v: number): string {

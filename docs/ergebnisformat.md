@@ -62,13 +62,17 @@ Information beigefügt und lassen sich aus den Treffern jederzeit neu berechnen.
 
 ## QR-Code (Kurzform)
 
-Zusätzlich enthält das Ergebnisbild unten rechts einen QR-Code mit einer Kurzform der Daten.
+Zusätzlich enthält das Ergebnisbild einen QR-Code mit einer Kurzform der Daten.
 Er übersteht anders als der PNG-Block auch Messenger (JPEG-Umwandlung), Screenshots und Ausdrucke.
 
 - Fehlerkorrektur: Stufe **Q** (ca. 25 %)
 - Kodierung: QR-Alphanumerik (`0-9 A-Z $%*+-./:` und Leerzeichen)
-- Feld: 260 × 260 px inklusive 4 Module Ruhezone, mindestens 4 px je Modul
-- Nur bis **30 Treffer**; bei mehr Treffern entfällt der QR-Code (der PNG-Block bleibt)
+- Bis **30 Treffer**: Bild 1080 × 1350 px, QR-Feld 260 × 260 px unten rechts im Ergebnisfeld
+- **31 bis 120 Treffer**: Bild wird auf 1080 × 1920 px verlängert; unter einer gestrichelten Abrisslinie
+  folgt ein eigener Abschnitt „Daten für die Auswertung“ mit QR-Feld 500 × 500 px
+- Jeweils inklusive 4 Module Ruhezone und mindestens 4 px je Modul
+- Über 120 Treffer entfällt der QR-Code (der PNG-Block bleibt)
+- Ein Leseprogramm sucht den QR-Code im ganzen Bild und darf sich nicht auf Lage oder Bildgröße verlassen
 
 Aufbau, Teile durch `/` getrennt:
 

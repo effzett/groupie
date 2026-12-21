@@ -1,6 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { PNG_SCHLUESSEL, pngMitText } from './ergebnisformat';
-/** Erzeugt ein teilbares Ergebnisbild (PNG, 1080 × 1350) und teilt bzw. lädt es herunter. */
+/** Erzeugt ein teilbares Ergebnisbild (PNG, 1080 × 1350, mit großem QR-Abschnitt 1080 × 1920) und teilt bzw. lädt es herunter. */
 export interface Teildaten {
   bild: HTMLCanvasElement;
   /** Zeichnet Ringe, Treffer und Fleck in Bildkoordinaten auf ctx (Transform ist gesetzt, s = Bildschirm-px je Bildpixel). */
@@ -15,15 +15,40 @@ export interface Teildaten {
   daten?: string;
   /** Kurzform für den QR-Code (QR-Alphanumerik) oder null. */
   qr?: string | null;
+  /** Anzahl der Treffer (entscheidet über kleinen oder großen QR-Code). */
+  anzahl?: number;
+  /** Untertitel für den QR-Abschnitt, z. B. „BDS Nr. 9 · 9 mm Luger“. */
+  qrInfo?: string;
 }
 
-const B = 1080, H = 1350, KOPF = 110, BILD = 900;
+const B = 1080, H0 = 1350, KOPF = 110, BILD = 900, ABSCHNITT = 570;
+const SCHRIFT = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+
+/** QR-Code als Matrix; null wenn er im Feld unter 4 px je Modul hätte. */
+function qrMatrix(text: string, feld: number) {
+  const q = qrcode(0, 'Q');
+  q.addData(text, 'Alphanumeric');
+  q.make();
+  const n = q.getModuleCount();
+  const modul = Math.floor(feld / (n + 8));
+  return modul >= 4 ? { q, n, modul } : null;
+}
+function qrZeichnen(g: CanvasRenderingContext2D, m: NonNullable<ReturnType<typeof qrMatrix>>, x0: number, y0: number, feld: number) {
+  g.fillStyle = '#FFFFFF'; g.fillRect(x0, y0, feld, feld);
+  const rand = Math.round((feld - m.n * m.modul) / 2);
+  g.fillStyle = '#000000';
+  for (let r = 0; r < m.n; r++) for (let c = 0; c < m.n; c++) if (m.q.isDark(r, c)) g.fillRect(x0 + rand + c * m.modul, y0 + rand + r * m.modul, m.modul, m.modul);
+}
 
 function ladeBild(src: string): Promise<HTMLImageElement | null> {
   return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 }
 
 export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
+  // Kleiner QR-Code im Ergebnisfeld, oder großer im eigenen Abschnitt darunter
+  const klein = d.qr && (d.anzahl ?? 0) <= 30 ? qrMatrix(d.qr, 260) : null;
+  const gross = d.qr && !klein ? qrMatrix(d.qr, 500) : null;
+  const H = gross ? H0 + ABSCHNITT : H0;
   const c = document.createElement('canvas');
   c.width = B; c.height = H;
   const g = c.getContext('2d')!;
@@ -50,7 +75,7 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
 
   // Werte
   const y0 = KOPF + BILD;
-  g.fillStyle = '#FFFFFF'; g.fillRect(0, y0, B, H - y0);
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, y0, B, H0 - y0);
   g.textAlign = 'left';
   g.fillStyle = '#5F594F'; g.font = '600 24px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   g.fillText('DEIN FLECK', 40, y0 + 52);
@@ -59,35 +84,46 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
   g.fillStyle = '#5F594F'; g.font = '22px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   g.fillText('Durchmesser des Kreises, in dem die', 40, y0 + 180);
   g.fillText('Hälfte der Schüsse liegt', 40, y0 + 208);
-  g.fillStyle = '#F4EFE6'; g.fillRect(0, H - 64, B, 64);
+  g.fillStyle = '#F4EFE6'; g.fillRect(0, H0 - 64, B, 64);
   g.fillStyle = '#5F594F'; g.font = '24px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-  g.fillText(d.titel, 40, H - 24);
+  g.fillText(d.titel, 40, H0 - 24);
   let y = y0 + 52;
   for (const z of d.zeilen) {
     g.fillStyle = '#5F594F'; g.font = '600 22px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     g.fillText(z.etikett.toUpperCase(), 450, y);
     g.fillStyle = '#17181C';
     // Wert notfalls verkleinern, damit er nicht in den QR-Code läuft
-    const platz = (d.qr ? B - 40 - 260 - 16 : B - 40) - 450;
+    const platz = (klein ? B - 40 - 260 - 16 : B - 40) - 450;
     let gr = 28;
     do { g.font = `700 ${gr}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`; } while (g.measureText(z.wert).width > platz && --gr > 16);
     g.fillText(z.wert, 450, y + 38);
     y += 86;
   }
   // QR-Code unten rechts (260 × 260 inkl. Ruhezone, Fehlerkorrektur Q)
-  if (d.qr) {
-    const q = qrcode(0, 'Q');
-    q.addData(d.qr, 'Alphanumeric');
-    q.make();
-    const n = q.getModuleCount();
-    const feld = 260, modul = Math.floor(feld / (n + 8));
-    if (modul >= 4) {
-      const x0 = B - 24 - feld, yq = y0 + 8;
-      g.fillStyle = '#FFFFFF'; g.fillRect(x0, yq, feld, feld);
-      const rand = Math.round((feld - n * modul) / 2);
-      g.fillStyle = '#000000';
-      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x0 + rand + c * modul, yq + rand + r * modul, modul, modul);
-    }
+  if (klein) qrZeichnen(g, klein, B - 24 - 260, y0 + 8, 260);
+  // Großer QR-Code in eigenem Abschnitt unter einer Abrisslinie (wie bei einer Eintrittskarte)
+  if (gross) {
+    const ya = H0, feld = 500;
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, ya, B, ABSCHNITT);
+    g.strokeStyle = '#B9B2A6'; g.lineWidth = 3; g.setLineDash([16, 12]);
+    g.beginPath(); g.moveTo(0, ya + 1.5); g.lineTo(B, ya + 1.5); g.stroke(); g.setLineDash([]);
+    // halbe Kerben an den Rändern
+    g.fillStyle = '#F4EFE6';
+    g.beginPath(); g.arc(0, ya, 22, -Math.PI / 2, Math.PI / 2); g.fill();
+    g.beginPath(); g.arc(B, ya, 22, Math.PI / 2, Math.PI * 1.5); g.fill();
+    qrZeichnen(g, gross, B - 35 - feld, ya + 35, feld);
+    g.textAlign = 'left';
+    g.fillStyle = '#5F594F'; g.font = `600 24px ${SCHRIFT}`;
+    g.fillText('DATEN FÜR DIE AUSWERTUNG', 40, ya + 90);
+    g.fillStyle = '#17181C'; g.font = `800 64px ${SCHRIFT}`;
+    g.fillText(`${d.anzahl} Treffer`, 40, ya + 170);
+    g.fillStyle = '#5F594F'; g.font = `24px ${SCHRIFT}`;
+    if (d.qrInfo) g.fillText(d.qrInfo, 40, ya + 215);
+    g.font = `22px ${SCHRIFT}`;
+    ['Der Code enthält die Lage', 'aller Treffer. Spätere', 'Auswerteprogramme können', 'ihn wieder einlesen.']
+      .forEach((t, i) => g.fillText(t, 40, ya + 300 + i * 32));
+    g.fillStyle = '#D8432B'; g.beginPath(); g.arc(52, ya + 500, 12, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = '#D8432B'; g.stroke();
+    g.fillStyle = '#5F594F'; g.font = `600 22px ${SCHRIFT}`; g.fillText('Groupie', 76, ya + 508);
   }
   const blob = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error('Bild konnte nicht erzeugt werden'))), 'image/png'));
   if (!d.daten) return blob;
