@@ -64,6 +64,10 @@
         <span class="erkl">Durchmesser des Kreises, in dem die Hälfte deiner Schüsse liegt</span>
         <label class="schalter"><input type="checkbox" id="huelle"> Hüllkurve um alle Treffer zeigen</label>
       </div>
+      <button class="angabenbox nurEA" id="angabenBox" type="button">
+        <span><span class="etikett">Angaben zur Serie</span><span id="angabenText">–</span></span>
+        <span class="aendern">Ändern</span>
+      </button>
       <div class="zahlen">
         <div><span class="etikett">Treffer</span><span id="anzahl">0</span></div>
         <div id="ringbox"><span class="etikett">Ringe</span><span id="ringe">–</span></div>
@@ -99,6 +103,33 @@
       </details>
       <label class="easchalter"><span>Expertenansicht</span><input type="checkbox" id="ea" role="switch"></label>
     </aside>
+    <dialog id="angabenDialog" class="dialog">
+      <form method="dialog">
+        <h3>Angaben zur Serie</h3>
+        <label class="feld">Waffe<input id="agWaffe" list="listeWaffe" maxlength="40" autocomplete="off" placeholder="z. B. Glock 17"></label>
+        <datalist id="listeWaffe"></datalist>
+        <label class="feld">Munition<input id="agMuni" list="listeMuni" maxlength="40" autocomplete="off" placeholder="z. B. Geco 124 gr"></label>
+        <datalist id="listeMuni"></datalist>
+        <fieldset class="wahl"><legend>Anschlag</legend>
+          <label><input type="radio" name="agAnschlag" value=""><span>–</span></label>
+          <label><input type="radio" name="agAnschlag" value="aufgelegt"><span>aufgelegt</span></label>
+          <label><input type="radio" name="agAnschlag" value="beidhaendig"><span>beidhändig</span></label>
+          <label><input type="radio" name="agAnschlag" value="einhaendig"><span>einhändig</span></label>
+        </fieldset>
+        <fieldset class="wahl"><legend>Tagesform</legend>
+          <label><input type="radio" name="agForm" value=""><span>–</span></label>
+          <label><input type="radio" name="agForm" value="gut"><span>gut</span></label>
+          <label><input type="radio" name="agForm" value="mittel"><span>mittel</span></label>
+          <label><input type="radio" name="agForm" value="schlecht"><span>schlecht</span></label>
+        </fieldset>
+        <label class="feld">Notiz<input id="agNotiz" maxlength="60" autocomplete="off" placeholder="z. B. 3 Kaffee"></label>
+        <p class="dialoghinweis">Die Angaben bleiben für diese Trainingseinheit (6 Stunden) eingetragen und kommen mit ins Teilen-Bild.</p>
+        <div class="dialogknoepfe">
+          <button type="button" class="knopf" id="agLeeren">Leeren</button>
+          <button value="ok" class="knopf haupt">Übernehmen</button>
+        </div>
+      </form>
+    </dialog>
 
     </div>
 

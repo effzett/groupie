@@ -5,6 +5,7 @@ import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
   zuMm, zuPixel, type Kalibrierung, expertenwerte,
 } from './auswertung';
+import { angabenLaden, angabenMerken, angabenText, bereinigen, leer, vorschlaege, vorschlagMerken, type Angaben } from './angaben';
 import { MIN_TREFFER_LAGE, type Punkt, runderUmriss, moa } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
 import { ergebnisDaten, qrKurzform } from './ergebnisformat';
@@ -108,6 +109,38 @@ selEntf.onchange = () => {
   ergebnisZeigen();
 };
 entfFrei.oninput = () => ergebnisZeigen();
+// Angaben zur Serie (nur Expertenansicht): vorbelegt nur innerhalb einer Trainingseinheit
+let angaben: Angaben = angabenLaden();
+const dlg = $<HTMLDialogElement>('angabenDialog');
+function angabenAnzeigen() { $('angabenText').textContent = leer(angaben) ? 'Keine – antippen zum Eintragen' : angabenText(angaben); }
+function radioSetzen(name: string, wert?: string) {
+  document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((r) => (r.checked = r.value === (wert ?? '')));
+}
+const radioWert = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || undefined;
+$('angabenBox').onclick = () => {
+  angaben = angabenLaden(); // nach mehr als 6 Stunden wieder leer, auch wenn die App so lange offen war
+  const v = vorschlaege();
+  $('listeWaffe').innerHTML = v.waffe.map((x) => `<option value="${x.replace(/"/g, '&quot;')}">`).join('');
+  $('listeMuni').innerHTML = v.munition.map((x) => `<option value="${x.replace(/"/g, '&quot;')}">`).join('');
+  $<HTMLInputElement>('agWaffe').value = angaben.waffe ?? '';
+  $<HTMLInputElement>('agMuni').value = angaben.munition ?? '';
+  $<HTMLInputElement>('agNotiz').value = angaben.notiz ?? '';
+  radioSetzen('agAnschlag', angaben.anschlag); radioSetzen('agForm', angaben.tagesform);
+  dlg.showModal();
+};
+$('agLeeren').onclick = () => {
+  ['agWaffe', 'agMuni', 'agNotiz'].forEach((id) => ($<HTMLInputElement>(id).value = ''));
+  radioSetzen('agAnschlag'); radioSetzen('agForm');
+};
+dlg.addEventListener('close', () => {
+  if (dlg.returnValue !== 'ok') return;
+  angaben = bereinigen({
+    waffe: $<HTMLInputElement>('agWaffe').value, munition: $<HTMLInputElement>('agMuni').value, notiz: $<HTMLInputElement>('agNotiz').value,
+    anschlag: radioWert('agAnschlag') as Angaben['anschlag'], tagesform: radioWert('agForm') as Angaben['tagesform'],
+  });
+  angabenMerken(angaben); vorschlagMerken(angaben); angabenAnzeigen();
+});
+angabenAnzeigen();
 try { eaBox.checked = localStorage.getItem('groupie.experte') === '1'; } catch { /* kein Speicher */ }
 document.body.classList.toggle('ea', eaBox.checked);
 eaBox.onchange = () => {
@@ -476,7 +509,10 @@ async function ergebnisTeilen() {
   const entf = ea ? entfernungM() : null;
   const w = ea ? expertenwerte(z.treffer.map((p) => zuMm(p, kal))) : null;
   const de = (x: number, k = 0) => x.toFixed(k).replace('.', ',');
+  const mitAngaben = ea && !leer(angaben);
+  if (mitAngaben) angabenMerken(angaben); // Trainingseinheit läuft noch
   const experte = ea && w ? {
+    angaben: mitAngaben ? angabenText(angaben) : undefined,
     unsicher: `± ${Math.round(w.unsicherheit * 100)} %  (bei ${e.anzahl} Treffern)`,
     felder: [
       ...(entf ? [{ etikett: 'Entfernung', wert: `${de(entf, entf % 1 ? 1 : 0)} m` }] : []),
@@ -505,6 +541,7 @@ async function ergebnisTeilen() {
         scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien, ...(z.scheibe.ringWerte ? { ringWerte: z.scheibe.ringWerte } : {}) },
         kaliberMm: z.kaliberMm,
         ...(entf ? { entfernungM: entf } : {}),
+        ...(mitAngaben ? { angaben: bereinigen(angaben) } : {}),
         treffer: z.treffer.map((p) => zuMm(p, kal)),
         auswertung: {
           anzahl: e.anzahl,

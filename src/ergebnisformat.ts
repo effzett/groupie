@@ -1,3 +1,4 @@
+import { ausQrZusatz, qrZusatz, type Angaben } from './angaben';
 /**
  * Maschinenlesbares Ergebnisformat „groupie-ergebnis“.
  * Spezifikation: docs/ergebnisformat.md – bei Änderungen dort UND hier `FORMAT_VERSION` erhöhen.
@@ -15,6 +16,8 @@ export interface ErgebnisV1 {
   kaliberMm: number;
   /** Schussentfernung in m – nur gesetzt, wenn sie in der Expertenansicht angegeben wurde. */
   entfernungM?: number;
+  /** Angaben zur Serie (Waffe, Munition, Anschlag, Tagesform, Notiz) – nur wenn in der Expertenansicht eingetragen. */
+  angaben?: Angaben;
   /** Treffer in mm relativ zur Scheibenmitte; x nach rechts, y nach oben (12 Uhr). 0,1 mm gerundet. */
   treffer: [number, number][];
   /** Abgeleitete Werte zur Information; maßgeblich sind die Treffer. */
@@ -122,6 +125,7 @@ export function qrKurzform(d: ErgebnisV1): string | null {
   if (d.treffer.length > QR_MAX_TREFFER) return null;
   const zusatz: string[] = [];
   if (d.entfernungM && d.entfernungM > 0) zusatz.push('E' + Math.round(d.entfernungM));
+  if (d.angaben) zusatz.push(...qrZusatz(d.angaben));
   const z = d.zeit; // 2026-12-20T23:30:00+01:00
   const zeit = z.slice(2, 4) + z.slice(5, 7) + z.slice(8, 10) + z.slice(11, 13) + z.slice(14, 16);
   const scheibe = d.scheibe.id.toUpperCase().replace(/[^0-9A-Z-]/g, '');
@@ -131,7 +135,7 @@ export function qrKurzform(d: ErgebnisV1): string | null {
 }
 
 /** Liest die Kurzform zurück (für spätere Programme und Tests). */
-export function qrLesen(text: string): { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][]; entfernungM?: number } | null {
+export function qrLesen(text: string): { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][]; entfernungM?: number; angaben?: Angaben } | null {
   const teile = text.split('/');
   let zusatz = '';
   if (teile[0] === QR_PRAEFIX && teile.length === 5) { /* GR1 */ }
@@ -143,10 +147,13 @@ export function qrLesen(text: string): { scheibe: string; kaliberMm: number; zei
     const w = (s: string) => (parseInt(s, 36) - 3000) / 10;
     treffer.push([w(t.slice(i, i + 3)), w(t.slice(i + 3, i + 6))]);
   }
-  const erg: { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][]; entfernungM?: number } =
+  const erg: { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][]; entfernungM?: number; angaben?: Angaben } =
     { scheibe: scheibe.toLowerCase(), kaliberMm: Number(kal) / 10, zeit, treffer };
-  for (const z of zusatz.split('+').filter(Boolean)) {
+  const eintraege = zusatz.split('+').filter(Boolean);
+  for (const z of eintraege) {
     if (z[0] === 'E' && Number(z.slice(1)) > 0) erg.entfernungM = Number(z.slice(1));
   }
+  const angaben = ausQrZusatz(eintraege);
+  if (Object.keys(angaben).length) erg.angaben = angaben;
   return erg;
 }

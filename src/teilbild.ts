@@ -20,7 +20,7 @@ export interface Teildaten {
   /** Untertitel für den QR-Abschnitt, z. B. „BDS Nr. 9 · 9 mm Luger“. */
   qrInfo?: string;
   /** Nur Expertenansicht: zusätzliche Kennzahlen und Unsicherheit des Flecks. */
-  experte?: { felder: { etikett: string; wert: string }[]; unsicher?: string } | null;
+  experte?: { felder: { etikett: string; wert: string }[]; unsicher?: string; angaben?: string } | null;
 }
 
 const B = 1080, H0 = 1350, KOPF = 110, BILD = 900, ABSCHNITT = 570, EA_ABSCHNITT = 350;
@@ -51,7 +51,25 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
   const klein = d.qr && (d.anzahl ?? 0) <= 30 ? qrMatrix(d.qr, 260) : null;
   const gross = d.qr && !klein ? qrMatrix(d.qr, 500) : null;
   const ea = d.experte && d.experte.felder.length ? d.experte : null;
-  const H = gross ? H0 + ABSCHNITT : ea ? H0 + EA_ABSCHNITT : H0;
+  // Zeilenumbruch für die Angaben zur Serie (höchstens zwei Zeilen)
+  const mess = document.createElement('canvas').getContext('2d')!;
+  const umbrechen = (text: string, breite: number, font: string): string[] => {
+    mess.font = font;
+    const zeilen: string[] = [];
+    let zeile = '';
+    for (const wort of text.split(' ')) {
+      const probe = zeile ? zeile + ' ' + wort : wort;
+      if (mess.measureText(probe).width > breite && zeile) { zeilen.push(zeile); zeile = wort; } else zeile = probe;
+    }
+    if (zeile) zeilen.push(zeile);
+    if (zeilen.length > 2) { zeilen.length = 2; zeilen[1] = zeilen[1].replace(/\s*\S*$/, '') + ' …'; }
+    return zeilen;
+  };
+  const AFONT = `24px ${SCHRIFT}`;
+  const angabenZeilen = ea?.angaben ? umbrechen(ea.angaben, gross ? 470 : 1000, AFONT) : [];
+  const eaReihen = ea ? Math.ceil(ea.felder.length / 3) : 0;
+  const eaHoehe = 70 + 56 + (eaReihen - 1) * 84 + 32 + 34 + (angabenZeilen.length ? 70 + angabenZeilen.length * 32 : 0);
+  const H = gross ? H0 + ABSCHNITT : ea ? H0 + Math.max(EA_ABSCHNITT, eaHoehe) : H0;
   const c = document.createElement('canvas');
   c.width = B; c.height = H;
   const g = c.getContext('2d')!;
@@ -130,9 +148,17 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
       g.fillText(f.wert, fx, fy + 32);
     });
   };
+  const angabenZeichnen = (x: number, y: number, linie: number) => {
+    if (!angabenZeilen.length) return;
+    g.strokeStyle = '#D9D3C7'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 34); g.lineTo(x + linie, y - 34); g.stroke();
+    g.fillStyle = '#5F594F'; g.font = `700 18px ${SCHRIFT}`; g.fillText('ANGABEN ZUR SERIE', x, y);
+    g.fillStyle = '#17181C'; g.font = AFONT;
+    angabenZeilen.forEach((z, i) => g.fillText(z, x, y + 34 + i * 32));
+  };
   if (ea && !gross) {
-    abriss(H0, EA_ABSCHNITT, '#FAF7F1');
+    abriss(H0, H - H0, '#FAF7F1');
     expertenRaster(40, H0 + 70, 3, 340, 84);
+    angabenZeichnen(40, H0 + 70 + 56 + (eaReihen - 1) * 84 + 32 + 70, 1000);
   }
   // Großer QR-Code in eigenem Abschnitt
   if (gross) {
@@ -142,10 +168,12 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
     g.textAlign = 'left';
     if (ea) {
       expertenRaster(40, ya + 73, 2, 250, 80);
-      g.fillStyle = '#5F594F'; g.font = `22px ${SCHRIFT}`;
-      g.fillText(`Der QR-Code enthält alle ${d.anzahl} Treffer.`, 40, ya + 470);
-      g.fillStyle = '#D8432B'; g.beginPath(); g.arc(52, ya + 520, 12, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = '#D8432B'; g.stroke();
-      g.fillStyle = '#5F594F'; g.font = `600 22px ${SCHRIFT}`; g.fillText('Groupie', 76, ya + 528);
+      if (angabenZeilen.length) angabenZeichnen(40, ya + 450, 470);
+      else { g.fillStyle = '#5F594F'; g.font = `22px ${SCHRIFT}`; g.fillText(`Der QR-Code enthält alle ${d.anzahl} Treffer.`, 40, ya + 470); }
+      if (!angabenZeilen.length) {
+        g.fillStyle = '#D8432B'; g.beginPath(); g.arc(52, ya + 520, 12, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = '#D8432B'; g.stroke();
+        g.fillStyle = '#5F594F'; g.font = `600 22px ${SCHRIFT}`; g.fillText('Groupie', 76, ya + 528);
+      }
     } else {
     g.fillStyle = '#5F594F'; g.font = `600 24px ${SCHRIFT}`;
     g.fillText('DATEN FÜR DIE AUSWERTUNG', 40, ya + 90);
