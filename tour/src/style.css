@@ -78,4 +78,9 @@ body.ziehen .ablegen { display: flex; }
 .kartenkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .kartenkopf h2 { margin: 0 !important; }
 .kartenkopf label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--grau); }
+.wahlen { display: flex; flex-wrap: wrap; gap: 10px; }
+.trend.grau { background: #5F594F; }
+.rotschrift { color: var(--rot); }
+.kennzahlen .ruhig { color: var(--anthrazit); }
+.kennzahlen .klein { font-size: 13px; font-weight: 500; color: var(--grau); }
 [hidden] { display: none !important; }

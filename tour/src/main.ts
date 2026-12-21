@@ -1,7 +1,7 @@
 /** GroupieTour – Bedienung: Einlesen, Filtern, Ansichten, Sichern. Speichert nichts im Browser. */
 import './style.css';
 import { beispielSerien } from './beispiel';
-import { csv, gesamtbild, kennzahlen, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
+import { csv, gesamtbild, kennzahlen, lageKennzahlen, lageVerlauf, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
 import { dateiLesen, istBild, type Befund } from './lesen';
 import { filtern, haeufigsteEntfernung, schluessel, type Filter, type Serie } from './serien';
 
@@ -116,10 +116,18 @@ function alles() {
 }
 
 function zeichnen(d: Serie[]) {
-  if (ansicht === 'verlauf') { verlauf($('verlaufDiagramm'), d, $<HTMLSelectElement>('achse').value === 'serie'); kennzahlen($('kennzahlen'), d); }
+  if (ansicht === 'verlauf') verlaufZeichnen(d);
   if (ansicht === 'vergleich') vergleich($('vergleichDiagramm'), d, $<HTMLSelectElement>('merkmal').value as Merkmal);
   if (ansicht === 'gesamt') gesamtbild($('gesamtDiagramm'), $('gesamtWerte'), d);
   if (ansicht === 'serien') tabelle($('tabelle'), d);
+}
+
+function verlaufZeichnen(d: Serie[]) {
+  const lage = $<HTMLSelectElement>('groesse').value === 'lage', gleich = $<HTMLSelectElement>('achse').value === 'serie';
+  $('verlaufTitel').textContent = lage ? 'Deine Lage über die Zeit' : 'Dein Fleck über die Zeit';
+  $('legendeFleck').hidden = lage; $('legendeLage').hidden = !lage;
+  if (lage) { lageVerlauf($('verlaufDiagramm'), d, gleich); lageKennzahlen($('kennzahlen'), d); }
+  else { verlauf($('verlaufDiagramm'), d, gleich); kennzahlen($('kennzahlen'), d); }
 }
 
 const STATUSTEXT: Record<Befund['status'], string> = { png: 'gelesen', qr: 'gelesen', doppelt: 'doppelt', keine: 'keine Daten', fehler: 'Fehler' };
@@ -167,6 +175,7 @@ $('filterZurueck').addEventListener('click', () => {
 });
 $('merkmal').addEventListener('change', alles);
 $('achse').addEventListener('change', alles);
+$('groesse').addEventListener('change', alles);
 
 document.querySelectorAll<HTMLButtonElement>('.reiter button').forEach((b) => b.addEventListener('click', () => {
   ansicht = b.dataset.ansicht!;
@@ -207,7 +216,7 @@ async function sammeln(en: FileSystemEntry, ziel: File[], pfad = ''): Promise<vo
 $('drucken').addEventListener('click', () => {
   // alle Ansichten zeichnen, damit der Ausdruck vollständig ist
   const d = filtern(serien, filterLesen());
-  verlauf($('verlaufDiagramm'), d, $<HTMLSelectElement>('achse').value === 'serie'); kennzahlen($('kennzahlen'), d);
+  verlaufZeichnen(d);
   vergleich($('vergleichDiagramm'), d, $<HTMLSelectElement>('merkmal').value as Merkmal);
   gesamtbild($('gesamtDiagramm'), $('gesamtWerte'), d); tabelle($('tabelle'), d);
   window.print();

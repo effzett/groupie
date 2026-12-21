@@ -33,6 +33,10 @@ Auswertung vieler Groupie-Ergebnisbilder über die Zeit. Stand: 21.12.2026, Konz
   Darstellung als Vorschlag: jede Serie ein Punkt, Median je Ausprägung, Anzahl Serien, Unsicherheit sichtbar,
   bei wenigen Serien Hinweis „zu wenig Daten“. Sinnvoll auch: Lage je Waffe/Munition (Treffpunktverschiebung).
   Hinweis für Schützen: Tagesform vor der Serie eintragen, sonst beschreibt sie nur das Ergebnis.
+- **Lage über die Zeit (Visier):** Seite und Höhe getrennt (nicht der Abstand), je Serie mit ±σ/√n, dazu die
+  nach Trefferzahl gewichtete mittlere Lage mit Unsicherheit. **Rot nur, wenn sicher UND relevant:** |Mittel| ≥ 2
+  Unsicherheiten und ≥ max(5 mm, 10 % des Flecks). Keine Klickumrechnung (zu viele Visiervarianten). Visierverstellung
+  festhalten über die Notiz („Visier …“ → gestrichelte Linie); danach mit „von“ filtern. Gemessen ab Scheibenmitte.
 
 ## Aufbau im Repository (Vorschlag, noch nicht umgesetzt)
 

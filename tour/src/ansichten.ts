@@ -2,7 +2,7 @@
 import { ANSCHLAEGE, qrText } from '../../src/angaben';
 import { lageText } from '../../src/auswertung';
 import { SCHEIBEN } from '../../src/scheiben';
-import { gesamt, median, type Serie } from './serien';
+import { auffaellig, gesamt, median, mittlereLage, visierNotiz, type Mittelwert, type Serie } from './serien';
 
 const mm = (v: number) => String(Math.round(v));
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -43,6 +43,7 @@ export function verlauf(el: HTMLElement, serien: readonly Serie[], gleichmaessig
     const x = X(pos(s));
     if (x - letzteX >= (W - L - R) / marken) { svg += `<text x="${Math.min(Math.max(x, L + 16), W - R - 18)}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#5F594F">${datumKurz(s.zeit)}</text>`; letzteX = x; }
   });
+  svg += visierMarken(d, (s) => X(pos(s)), O, H - U);
   if (d.length >= 3) {
     const trend = d.map((s, i) => [X(pos(s)), Y(median(d.slice(Math.max(0, i - 2), i + 3).map((z) => z.fleck!)))]);
     svg += `<polyline points="${trend.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#D8432B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -66,6 +67,84 @@ export function kennzahlen(el: HTMLElement, serien: readonly Serie[]) {
       ? `<div><span class="etikett">Fleck anfangs</span>${mm(median(d.slice(0, k).map((s) => s.fleck!)))} mm</div>
          <div><span class="etikett">Fleck zuletzt</span><span class="rot">${mm(median(d.slice(-k).map((s) => s.fleck!)))} mm</span></div>`
       : '');
+}
+
+/** Gestrichelte Linie bei Serien, deren Notiz „Visier“ enthält (Visier verstellt). */
+function visierMarken(d: readonly Serie[], x: (s: Serie) => number, oben: number, unten: number): string {
+  const rechtsRand = Math.max(...d.map(x));
+  return d.filter(visierNotiz).map((s) => {
+    const px = x(s), links = rechtsRand - px < 140;
+    return `<line x1="${px}" x2="${px}" y1="${oben}" y2="${unten}" stroke="#8A6D1F" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+      `<text x="${links ? px - 4 : px + 4}" y="${oben + 11}" text-anchor="${links ? 'end' : 'start'}" font-size="11" fill="#8A6D1F">${esc(s.angaben!.notiz!.slice(0, 24))}</text>`;
+  }).join('');
+}
+
+// ---------- Lage über die Zeit (Visier) ----------
+/** Zwei übereinanderliegende Diagramme: Seite (− links / + rechts) und Höhe (− tief / + hoch), je Serie mit ±σ/√n. */
+export function lageVerlauf(el: HTMLElement, serien: readonly Serie[], gleichmaessig = false) {
+  const d = mitFleck(serien);
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  const W = Math.max(300, el.clientWidth || 760), L = 44, R = 12, feld = W < 560 ? 130 : 150, luecke = 34, O = 22, U = 40;
+  const H = O + feld + luecke + feld + U;
+  const t0 = +d[0].zeit, t1 = +d[d.length - 1].zeit;
+  const pos = (s: Serie) => (gleichmaessig ? d.indexOf(s) : +s.zeit);
+  const p0 = gleichmaessig ? 0 : t0, p1 = gleichmaessig ? d.length - 1 : t1;
+  const X = (t: number) => L + (W - L - R) * (p1 === p0 ? 0.5 : (t - p0) / (p1 - p0));
+  const fehler = (s: Serie) => s.streuung! / Math.sqrt(s.anzahl);
+  const amax = Math.max(10, ...d.flatMap((s) => [Math.abs(s.lage![0]) + fehler(s), Math.abs(s.lage![1]) + fehler(s)]));
+  const ymax = Math.ceil(amax / 10) * 10;
+  const schritt = ymax > 60 ? 25 : ymax > 30 ? 10 : 5;
+  const ges = mittlereLage(d), fleckMed = median(d.map((s) => s.fleck!));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lage über die Zeit">`;
+  const panel = (i: 0 | 1, top: number, titel: string, plus: string, minus: string, mw: Mittelwert | undefined) => {
+    const Y = (v: number) => top + feld / 2 - (v / ymax) * (feld / 2);
+    let t = `<text x="${L}" y="${top - 7}" font-size="13" font-weight="700" fill="#17181C">${titel}</text>`;
+    const stufen: number[] = [0];
+    for (let v = schritt; v <= ymax; v += schritt) stufen.push(v, -v);
+    for (const v of stufen) {
+      t += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#9C968C' : '#ECE7DD'}" stroke-width="${v === 0 ? 1.5 : 1}"/>`;
+      t += `<text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#5F594F">${v > 0 ? '+' : ''}${v}</text>`;
+    }
+    t += `<text x="${L + 4}" y="${top + 12}" font-size="11" fill="#5F594F">${plus}</text>`;
+    t += `<text x="${L + 4}" y="${top + feld - 4}" font-size="11" fill="#5F594F">${minus}</text>`;
+    if (mw) { // Mittelwert als Band ± Unsicherheit
+      const farbe = auffaellig(mw, fleckMed) ? '#D8432B' : '#5F594F';
+      t += `<rect x="${L}" y="${Y(mw.m + mw.se)}" width="${W - L - R}" height="${Math.max(1, Y(mw.m - mw.se) - Y(mw.m + mw.se))}" fill="${farbe}" fill-opacity=".12"/>`;
+      t += `<line x1="${L}" x2="${W - R}" y1="${Y(mw.m)}" y2="${Y(mw.m)}" stroke="${farbe}" stroke-width="2.5"/>`;
+    }
+    t += visierMarken(d, (s) => X(pos(s)), top, top + feld);
+    d.forEach((s) => {
+      const x = X(pos(s)), v = s.lage![i], f = fehler(s);
+      t += `<line x1="${x}" x2="${x}" y1="${Y(v + f)}" y2="${Y(v - f)}" stroke="#B9B2A6" stroke-width="2"/>`;
+      t += `<circle cx="${x}" cy="${Y(v)}" r="4.5" fill="#17181C"><title>${esc(`${datum(s.zeit)} ${uhr(s.zeit)}: ${Math.abs(v).toFixed(1)} mm ${v >= 0 ? plus : minus} (± ${f.toFixed(1)}) – ${s.datei}`)}</title></circle>`;
+    });
+    return t;
+  };
+  svg += panel(0, O, 'Seite', 'rechts', 'links', ges?.seite);
+  svg += panel(1, O + feld + luecke, 'Höhe', 'hoch', 'tief', ges?.hoehe);
+  svg += `<text x="12" y="${O + 4}" font-size="12" fill="#5F594F" transform="rotate(-90 12 ${O + 4})" text-anchor="end">mm</text>`;
+  const marken = W < 560 ? 4 : 8;
+  let letzteX = -1e9;
+  d.forEach((s) => {
+    const x = X(pos(s));
+    if (x - letzteX >= (W - L - R) / marken) { svg += `<text x="${Math.min(Math.max(x, L + 16), W - R - 18)}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#5F594F">${datumKurz(s.zeit)}</text>`; letzteX = x; }
+  });
+  el.innerHTML = svg + '</svg>';
+}
+
+export function lageKennzahlen(el: HTMLElement, serien: readonly Serie[]) {
+  const d = mitFleck(serien), g = mittlereLage(d);
+  if (!g) { el.innerHTML = ''; return; }
+  const fleckMed = median(d.map((s) => s.fleck!));
+  const zahl = (w: Mittelwert, plus: string, minus: string) => {
+    const a = auffaellig(w, fleckMed);
+    const richtung = Math.abs(w.m) < 0.5 ? '' : ' ' + (w.m > 0 ? plus : minus);
+    return `<span class="${a ? 'rot' : 'ruhig'}">${Math.abs(w.m).toFixed(0)} mm${richtung}</span><span class="klein">± ${w.se.toFixed(0)} mm · ${a ? 'auffällig' : 'im Rahmen'}</span>`;
+  };
+  el.innerHTML =
+    `<div><span class="etikett">Seite im Mittel</span>${zahl(g.seite, 'rechts', 'links')}</div>
+     <div><span class="etikett">Höhe im Mittel</span>${zahl(g.hoehe, 'hoch', 'tief')}</div>
+     <div><span class="etikett">Grundlage</span>${g.serien} Serien<span class="klein">${g.treffer} Treffer</span></div>`;
 }
 
 // ---------- Vergleich ----------

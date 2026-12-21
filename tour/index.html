@@ -68,10 +68,16 @@
       <main>
         <section class="ansicht" id="verlauf">
           <div class="karte">
-            <div class="kartenkopf"><h2>Dein Fleck über die Zeit</h2>
-              <label>Abstand <select id="achse"><option value="datum">nach Datum</option><option value="serie">Serie für Serie</option></select></label></div>
+            <div class="kartenkopf"><h2 id="verlaufTitel">Dein Fleck über die Zeit</h2>
+              <div class="wahlen"><label>Zeige <select id="groesse"><option value="fleck">Fleck</option><option value="lage">Lage (Visier)</option></select></label>
+              <label>Abstand <select id="achse"><option value="datum">nach Datum</option><option value="serie">Serie für Serie</option></select></label></div></div>
             <div class="diagramm" id="verlaufDiagramm"></div>
-            <p class="legende"><span class="pkt"></span> eine Serie &nbsp; <span class="strich"></span> statistische Unsicherheit &nbsp; <span class="trend"></span> Trend (gleitender Median)</p>
+            <p class="legende" id="legendeFleck"><span class="pkt"></span> eine Serie &nbsp; <span class="strich"></span> statistische Unsicherheit &nbsp; <span class="trend"></span> Trend (gleitender Median)</p>
+            <p class="legende" id="legendeLage" hidden><span class="pkt"></span> Mittelpunkt einer Serie (± Unsicherheit) &nbsp; <span class="trend grau"></span> Mittel über alle Serien.
+              <b class="rotschrift">Rot</b> wird es nur, wenn die Abweichung sicher (mehr als doppelt so groß wie ihre Unsicherheit) und
+              relevant ist (mindestens 5&nbsp;mm und 10&nbsp;% des Flecks). Gemessen wird ab Scheibenmitte – wer bewusst tiefer hält, hat
+              einen gewollten Versatz. Nach dem Verstellen des Visiers mit „von“ ab diesem Tag filtern; eine Notiz mit „Visier“
+              (z.&nbsp;B. „Visier 2 rechts“) erscheint als gestrichelte Linie.</p>
           </div>
           <div class="kennzahlen" id="kennzahlen"></div>
         </section>

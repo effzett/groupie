@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ergebnisAusPng, ergebnisDaten, pngMitText, PNG_SCHLUESSEL, qrKurzform } from '../../src/ergebnisformat';
-import { filtern, haeufigsteEntfernung, kurzAusIso, schluessel, serieAusPng, serieAusQr, zeitAusKurz, type Filter } from './serien';
+import { auffaellig, filtern, haeufigsteEntfernung, mittlereLage, visierNotiz, kurzAusIso, schluessel, serieAusPng, serieAusQr, zeitAusKurz, type Filter } from './serien';
 
 const daten = (zusatz: object = {}) => ergebnisDaten({
   app: 'test', zeit: '2026-12-21T17:12:00+01:00',
@@ -56,5 +56,24 @@ describe('GroupieTour: Serien', () => {
     expect(filtern([v1, v2, v3], { ...f, entfernung: 'alle', bis: new Date(2026, 11, 1) }).map((s) => s.datei)).toEqual(['v2']);
     expect(filtern([v1, v2, v3], { ...f, entfernung: 'alle', minTreffer: 5 })).toEqual([]);
     expect(haeufigsteEntfernung([v1, v2, v3])).toBe(25);
+  });
+
+  it('mittlere Lage und Auffälligkeit', () => {
+    const v = (dx: number, z: string) => serieAusQr(qrKurzform(daten({ zeit: z, treffer: [{ x: dx - 5, y: 1 }, { x: dx + 5, y: -1 }, { x: dx, y: 6 }, { x: dx, y: -6 }] }))!, z)!;
+    const s = [v(10, '2026-12-01T10:00:00+01:00'), v(12, '2026-12-02T10:00:00+01:00'), v(8, '2026-12-03T10:00:00+01:00'), v(10, '2026-12-04T10:00:00+01:00')];
+    const l = mittlereLage(s)!;
+    expect(l.seite.m).toBeCloseTo(10, 6);
+    expect(l.hoehe.m).toBeCloseTo(0, 6);
+    expect(l.seite.se).toBeGreaterThan(0);
+    expect(auffaellig(l.seite, 40)).toBe(true);   // 10 mm, sicher und relevant
+    expect(auffaellig(l.hoehe, 40)).toBe(false);
+    expect(auffaellig({ m: 3, se: 0.5 }, 40)).toBe(false); // sicher, aber unter 5 mm
+    expect(auffaellig({ m: 12, se: 8 }, 40)).toBe(false);  // relevant, aber nicht sicher
+  });
+
+  it('Visier-Notiz wird erkannt (auch in QR-Großschreibung)', () => {
+    const s = serieAusQr(qrKurzform(daten({ angaben: { notiz: 'Visier 2 rechts' } }))!, 'n')!;
+    expect(s.angaben?.notiz).toBe('VISIER 2 RECHTS');
+    expect(visierNotiz(s)).toBe(true);
   });
 });

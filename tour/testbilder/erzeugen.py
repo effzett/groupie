@@ -109,6 +109,7 @@ serien = []
 tag = __import__('datetime').date(2026, 8, 1)
 import datetime
 i = 0
+visier_gesetzt = False
 while len(serien) < 34:
     tag += datetime.timedelta(days=random.choice([4, 5, 7]))
     if tag > datetime.date(2026, 12, 19): break
@@ -135,6 +136,11 @@ while len(serien) < 34:
         s *= entf / 25 if entf != 25 else 1
         s *= 1 + 0.13 * random.gauss(0, 1)
         lx, ly = MUNITION.get(a.get('munition'), (2, -4))
+        if tag < datetime.date(2026, 11, 10): lx += 8   # Visier zieht nach rechts …
+        elif not visier_gesetzt:                         # … erste Serie danach: Visier verstellt
+            visier_gesetzt = True; v2 = True; d_extra = True
+            a = {'waffe': 'Glock 17', 'munition': 'Geco 124 gr', 'anschlag': 'beidhaendig', 'tagesform': 'gut', 'notiz': 'Visier 2 links'}
+            entf = 25; lx, ly = MUNITION['Geco 124 gr']
         n = random.choices([5, 10, 6, 15], [5, 6, 2, 1])[0]
         n = {20: 45, 29: 72, 13: 1}.get(len(serien), n)
         tr = [[round(lx + 4 * random.gauss(0, 1) + s * random.gauss(0, 1), 1), round(ly + 4 * random.gauss(0, 1) + s * random.gauss(0, 1), 1)] for _ in range(n)]

@@ -23,6 +23,7 @@ export interface Serie {
   // abgeleitet
   anzahl: number;
   fleck: number | null; // 2·CEP50 in mm
+  streuung: number | null; // σ (Rayleigh, erwartungstreu) in mm – je Richtung
   unsicher: number | null; // relative Unsicherheit des Flecks
   lage: [number, number] | null;
 }
@@ -38,7 +39,7 @@ export function kurzAusIso(iso: string): string {
   return iso.slice(2, 4) + iso.slice(5, 7) + iso.slice(8, 10) + iso.slice(11, 13) + iso.slice(14, 16);
 }
 
-export function ableiten(s: Omit<Serie, 'anzahl' | 'fleck' | 'unsicher' | 'lage'>): Serie {
+export function ableiten(s: Omit<Serie, 'anzahl' | 'fleck' | 'streuung' | 'unsicher' | 'lage'>): Serie {
   const punkte = s.treffer.map(([x, y]) => ({ x, y }));
   const n = punkte.length;
   const m = n ? mittelpunkt(punkte) : null;
@@ -46,6 +47,7 @@ export function ableiten(s: Omit<Serie, 'anzahl' | 'fleck' | 'unsicher' | 'lage'
     ...s,
     anzahl: n,
     fleck: n >= 2 ? 2 * cep(sigma(punkte)) : null,
+    streuung: n >= 2 ? sigma(punkte) : null,
     unsicher: fleckUnsicherheit(n),
     lage: m ? [m.x, m.y] : null,
   };
@@ -125,3 +127,40 @@ export function gesamt(serien: readonly Serie[]) {
     lage: m ? ([m.x, m.y] as [number, number]) : null,
   };
 }
+
+// ---------- Lage über viele Serien (für das Visier) ----------
+export interface Mittelwert { m: number; se: number }
+export interface LageMittel { seite: Mittelwert; hoehe: Mittelwert; serien: number; treffer: number }
+
+/**
+ * Mittlere Lage aller Serien, nach Trefferzahl gewichtet. Die Unsicherheit kommt aus der Streuung der
+ * Serien-Mittelpunkte untereinander (enthält also auch die Schwankung von Tag zu Tag); bei weniger als
+ * 3 Serien aus der Streuung innerhalb der Serien (σ/√N).
+ */
+export function mittlereLage(serien: readonly Serie[]): LageMittel | null {
+  const d = serien.filter((s) => s.lage && s.streuung !== null);
+  if (!d.length) return null;
+  const W = d.reduce((a, s) => a + s.anzahl, 0);
+  const achse = (i: 0 | 1): Mittelwert => {
+    const m = d.reduce((a, s) => a + s.anzahl * s.lage![i], 0) / W;
+    let se: number;
+    if (d.length >= 3) {
+      const v = d.reduce((a, s) => a + (s.anzahl / W) ** 2 * (s.lage![i] - m) ** 2, 0);
+      se = Math.sqrt(v * d.length / (d.length - 1));
+    } else {
+      const sig2 = d.reduce((a, s) => a + s.anzahl * s.streuung! ** 2, 0) / W;
+      se = Math.sqrt(sig2 / W);
+    }
+    return { m, se };
+  };
+  return { seite: achse(0), hoehe: achse(1), serien: d.length, treffer: W };
+}
+
+/** Lage-Abweichung auffällig: statistisch sicher (≥ 2 Unsicherheiten) UND praktisch relevant (≥ 5 mm und ≥ 10 % des Flecks). */
+export function auffaellig(w: Mittelwert, fleck: number | null): boolean {
+  const schwelle = Math.max(5, 0.1 * (fleck ?? 0));
+  return Math.abs(w.m) >= 2 * w.se && Math.abs(w.m) >= schwelle;
+}
+
+/** Notiz enthält einen Hinweis auf eine Visierverstellung. */
+export const visierNotiz = (s: Serie) => /visier/i.test(s.angaben?.notiz ?? '');
