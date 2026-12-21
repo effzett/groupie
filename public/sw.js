@@ -21,6 +21,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // GroupieTour liegt im Unterordner tour/ und ist eine eigene App – nicht abfangen.
+  if (new URL(req.url).pathname.startsWith(new URL('tour/', self.registration.scope).pathname)) return;
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const gespeichert = await cache.match(req, { ignoreSearch: true });

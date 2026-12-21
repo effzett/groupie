@@ -1,7 +1,8 @@
 /** GroupieTour – Bedienung: Einlesen, Filtern, Ansichten, Sichern. Speichert nichts im Browser. */
 import './style.css';
 import { beispielSerien } from './beispiel';
-import { csv, gesamtbild, kennzahlen, lageKennzahlen, lageVerlauf, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
+import { csv, gesamtbild, kennzahlen, lageKennzahlen, lageVerlauf, serieInfo, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
+import { TOUR_VERSION } from './version';
 import { dateiLesen, istBild, type Befund } from './lesen';
 import { filtern, haeufigsteEntfernung, schluessel, type Filter, type Serie } from './serien';
 
@@ -34,7 +35,7 @@ async function einlesen(dateien: File[]) {
         befunde.push({ datei: b.datei, status: 'doppelt', text: `gleiche Serie wie ${erst?.datei ?? 'eine andere Datei'}` });
         continue;
       }
-      bekannt.add(k); serien.push(b.serie);
+      bekannt.add(k); b.serie.nr = serien.length; serien.push(b.serie);
     }
     befunde.push(b);
   }
@@ -52,7 +53,7 @@ function leeren() {
 }
 
 function beispielZeigen() {
-  serien = beispielSerien(); befunde = []; beispiel = true;
+  serien = beispielSerien().map((s, i) => ({ ...s, nr: i })); befunde = []; beispiel = true;
   filterVorschlagen(); alles();
 }
 
@@ -234,4 +235,45 @@ $('alsBild').addEventListener('click', () => meldung('„Als Bild speichern“ k
 if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
   $('ordnerKnopf').hidden = true; $('neu').hidden = true;
 }
+// ---------- Bild einer Serie ansehen ----------
+let gezeigt: Serie[] = [];   // Reihenfolge zum Blättern: gefilterte Serien nach Zeit
+let bildIndex = -1;
+let bildUrl: string | null = null;
+function bildZeigen(nr: number) {
+  gezeigt = filtern(serien, filterLesen()).sort((a, b) => +a.zeit - +b.zeit);
+  bildIndex = gezeigt.findIndex((s) => s.nr === nr);
+  if (bildIndex < 0) return;
+  bildAktualisieren();
+  const dlg = $<HTMLDialogElement>('bildDialog');
+  if (!dlg.open) dlg.showModal();
+}
+function bildAktualisieren() {
+  const s = gezeigt[bildIndex];
+  if (bildUrl) URL.revokeObjectURL(bildUrl);
+  bildUrl = s.bild ? URL.createObjectURL(s.bild) : null;
+  const img = $<HTMLImageElement>('bildAnzeige');
+  img.hidden = !bildUrl; if (bildUrl) img.src = bildUrl; else img.removeAttribute('src');
+  $('bildFehlt').hidden = !!bildUrl;
+  $('bildInfo').innerHTML = serieInfo(s);
+  $('bildPos').textContent = `${bildIndex + 1} / ${gezeigt.length}`;
+  $<HTMLButtonElement>('bildZurueck').disabled = bildIndex === 0;
+  $<HTMLButtonElement>('bildWeiter').disabled = bildIndex === gezeigt.length - 1;
+}
+function blaettern(r: number) {
+  const n = bildIndex + r;
+  if (n >= 0 && n < gezeigt.length) { bildIndex = n; bildAktualisieren(); }
+}
+document.addEventListener('click', (e) => {
+  const z = (e.target as Element).closest?.('[data-nr]');
+  if (z && !(e.target as Element).closest('dialog')) bildZeigen(Number(z.getAttribute('data-nr')));
+});
+$('bildZu').addEventListener('click', () => $<HTMLDialogElement>('bildDialog').close());
+$('bildZurueck').addEventListener('click', () => blaettern(-1));
+$('bildWeiter').addEventListener('click', () => blaettern(1));
+$('bildDialog').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') blaettern(-1); if (e.key === 'ArrowRight') blaettern(1); });
+$('bildDialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) $<HTMLDialogElement>('bildDialog').close(); });
+$('bildDialog').addEventListener('close', () => { if (bildUrl) { URL.revokeObjectURL(bildUrl); bildUrl = null; } });
+
+$('version').textContent = `Vorabversion ${TOUR_VERSION}`;
+$('fussVersion').textContent = `GroupieTour ${TOUR_VERSION}`;
 alles();

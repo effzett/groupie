@@ -57,3 +57,7 @@ Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (M
   Doppelte erkennen, Einlesebericht, Filter (Entfernung inkl. „ohne Entfernung/V1“, Zeitraum, Scheibe, Mindesttreffer),
   Verlauf (nach Datum oder Serie für Serie), Vergleich, Gesamtbild, Tabelle, Drucken/PDF, CSV. „Als Bild“ fehlt noch.
 - Getestet mit den echten WhatsApp-/Mail-Bildern: alle QR-Codes gelesen, Werte wie in Groupie.
+
+- Version von GroupieTour: `tour/src/version.ts` (wird oben und im Fuß angezeigt). Groupies Service Worker fängt den
+  Unterordner `tour/` nicht ab (nötig, sobald Groupie selbst unter `groupie/` läuft und Tour unter `groupie/tour/`).
+- Geplant: Umschaltknopf Groupie ⇄ GroupieTour in beiden Apps (relativer Link `tour/` bzw. `../`), beim Zusammenführen.

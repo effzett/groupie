@@ -83,4 +83,17 @@ body.ziehen .ablegen { display: flex; }
 .rotschrift { color: var(--rot); }
 .kennzahlen .ruhig { color: var(--anthrazit); }
 .kennzahlen .klein { font-size: 13px; font-weight: 500; color: var(--grau); }
+.klickbar { cursor: pointer; }
+.klickbar:hover circle:last-of-type { fill: var(--rot); }
+tr.klickbar:hover td { background: #FBF7F0; }
+.fuss { margin-top: 22px; font-size: 12px; color: var(--grau); text-align: center; }
+.bilddialog { border: 0; border-radius: 14px; padding: 12px; max-width: min(96vw, 760px); width: 100%; background: var(--creme); }
+.bilddialog::backdrop { background: rgba(23,24,28,.6); }
+.bildkopf { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--grau); }
+.bildkopf .zu { margin-left: auto; }
+.bilddialog img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #fff; border-radius: 10px; }
+.bildfehlt { padding: 30px; text-align: center; color: var(--grau); background: #fff; border-radius: 10px; margin: 0; }
+.infozeile { font-size: 15px; font-weight: 600; margin: 10px 2px 2px; line-height: 1.45; }
+.dateizeile { font-size: 12px; color: var(--grau); margin: 0 2px; word-break: break-all; }
+@media print { .bilddialog, .fuss { display: none !important; } }
 [hidden] { display: none !important; }

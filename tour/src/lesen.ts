@@ -42,7 +42,7 @@ export async function dateiLesen(f: File): Promise<Befund> {
     if (istPng) {
       try {
         const d = ergebnisAusPng(new Uint8Array(await f.arrayBuffer()));
-        if (d) return { datei, status: 'png', text: 'Daten aus dem PNG', serie: serieAusPng(d, datei) };
+        if (d) return { datei, status: 'png', text: 'Daten aus dem PNG', serie: { ...serieAusPng(d, datei), bild: f } };
       } catch (e) {
         // unbekannte Version o. Ä. – dann noch den QR-Code versuchen
       }
@@ -53,7 +53,7 @@ export async function dateiLesen(f: File): Promise<Befund> {
     const funde = await readBarcodes(daten, { formats: ['QRCode'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 3 });
     for (const r of funde) {
       const s = serieAusQr(r.text, datei);
-      if (s) return { datei, status: 'qr', text: 'aus dem QR-Code', serie: s };
+      if (s) return { datei, status: 'qr', text: 'aus dem QR-Code', serie: { ...s, bild: f } };
     }
     return { datei, status: 'keine', text: funde.length ? 'QR-Code gefunden, aber kein Groupie-Ergebnis' : 'kein Groupie-QR-Code gefunden' };
   } catch (e) {

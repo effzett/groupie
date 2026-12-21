@@ -51,7 +51,7 @@ export function verlauf(el: HTMLElement, serien: readonly Serie[], gleichmaessig
   d.forEach((s) => {
     const x = X(pos(s)), u = s.unsicher ?? 0;
     svg += `<line x1="${x}" x2="${x}" y1="${Y(s.fleck! * (1 + u))}" y2="${Y(s.fleck! * (1 - u))}" stroke="#B9B2A6" stroke-width="2"/>`;
-    svg += `<circle cx="${x}" cy="${Y(s.fleck!)}" r="5.5" fill="#17181C"><title>${esc(`${datum(s.zeit)} ${uhr(s.zeit)}: Fleck ${mm(s.fleck!)} mm, ${s.anzahl} Treffer – ${s.datei}`)}</title></circle>`;
+    svg += `<g class="klickbar" data-nr="${s.nr}"><circle cx="${x}" cy="${Y(s.fleck!)}" r="13" fill="transparent"/><circle cx="${x}" cy="${Y(s.fleck!)}" r="5.5" fill="#17181C"/><title>${esc(`${datum(s.zeit)} ${uhr(s.zeit)}: Fleck ${mm(s.fleck!)} mm, ${s.anzahl} Treffer – ${s.datei}`)}</title></g>`;
   });
   el.innerHTML = svg + '</svg>';
 }
@@ -116,7 +116,7 @@ export function lageVerlauf(el: HTMLElement, serien: readonly Serie[], gleichmae
     d.forEach((s) => {
       const x = X(pos(s)), v = s.lage![i], f = fehler(s);
       t += `<line x1="${x}" x2="${x}" y1="${Y(v + f)}" y2="${Y(v - f)}" stroke="#B9B2A6" stroke-width="2"/>`;
-      t += `<circle cx="${x}" cy="${Y(v)}" r="4.5" fill="#17181C"><title>${esc(`${datum(s.zeit)} ${uhr(s.zeit)}: ${Math.abs(v).toFixed(1)} mm ${v >= 0 ? plus : minus} (± ${f.toFixed(1)}) – ${s.datei}`)}</title></circle>`;
+      t += `<g class="klickbar" data-nr="${s.nr}"><circle cx="${x}" cy="${Y(v)}" r="12" fill="transparent"/><circle cx="${x}" cy="${Y(v)}" r="4.5" fill="#17181C"/><title>${esc(`${datum(s.zeit)} ${uhr(s.zeit)}: ${Math.abs(v).toFixed(1)} mm ${v >= 0 ? plus : minus} (± ${f.toFixed(1)}) – ${s.datei}`)}</title></g>`;
     });
     return t;
   };
@@ -166,10 +166,11 @@ export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Me
   if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
   // Gleiche Angabe zusammenfassen, auch wenn sie einmal aus dem QR-Code (GROSS, ohne Sonderzeichen)
   // und einmal aus dem PNG kommt: Schlüssel = QR-Schreibweise, angezeigt wird die schönste Schreibweise.
-  const gruppen = new Map<string, number[]>(), anzeige = new Map<string, string>();
+  const gruppen = new Map<string, number[]>(), anzeige = new Map<string, string>(), nummern = new Map<string, (number | undefined)[]>();
   d.forEach((s) => {
     const w = merkmalWert(s, merkmal), k = w === OHNE ? OHNE : qrText(w, 40) || w;
     gruppen.set(k, [...(gruppen.get(k) ?? []), s.fleck!]);
+    nummern.set(k, [...(nummern.get(k) ?? []), s.nr]);
     const bisher = anzeige.get(k);
     if (!bisher || (bisher === bisher.toUpperCase() && w !== w.toUpperCase())) anzeige.set(k, w);
   });
@@ -189,7 +190,7 @@ export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Me
     const anzahl = `${werte.length} Serie${werte.length === 1 ? '' : 'n'}${wenig ? (schmal ? ' – zu wenig' : ' – zu wenig Daten') : ''}`;
     if (schmal) svg += `<text x="0" y="${mitte - 20}" font-size="15" font-weight="600" fill="#17181C">${esc(name)}<tspan font-size="12" font-weight="400" fill="${farbe}"> · ${anzahl}</tspan></text>`;
     else svg += `<text x="0" y="${y - 3}" font-size="15" font-weight="600" fill="#17181C">${esc(name.length > 20 ? name.slice(0, 19) + '…' : name)}</text><text x="0" y="${y + 15}" font-size="12" fill="${farbe}">${anzahl}</text>`;
-    werte.forEach((v, j) => (svg += `<circle cx="${X(v)}" cy="${y + ((j % 3) - 1) * 7}" r="5" fill="#17181C" fill-opacity="${wenig ? 0.35 : 0.7}"/>`));
+    werte.forEach((v, j) => (svg += `<g class="klickbar" data-nr="${nummern.get(schl)![j]}"><circle cx="${X(v)}" cy="${y + ((j % 3) - 1) * 7}" r="10" fill="transparent"/><circle cx="${X(v)}" cy="${y + ((j % 3) - 1) * 7}" r="5" fill="#17181C" fill-opacity="${wenig ? 0.35 : 0.7}"/></g>`));
     const m = median(werte);
     svg += `<line x1="${X(m)}" x2="${X(m)}" y1="${y - 17}" y2="${y + 17}" stroke="#D8432B" stroke-width="4" stroke-linecap="round"/>`;
     svg += `<text x="${W - R + 8}" y="${y + 5}" font-size="14" font-weight="700" fill="#D8432B">${mm(m)}</text>`;
@@ -249,7 +250,7 @@ export function tabelle(el: HTMLElement, serien: readonly Serie[]) {
   const d = [...serien].sort((a, b) => +b.zeit - +a.zeit);
   el.innerHTML =
     `<thead><tr>${SPALTEN.map(([t, , z]) => `<th${z ? ' class="zahl"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>` +
-    d.map((s) => `<tr>${SPALTEN.map(([, f, z]) => `<td${z ? ' class="zahl"' : ''}>${esc(String(f(s)))}</td>`).join('')}</tr>`).join('') +
+    d.map((s) => `<tr class="klickbar" data-nr="${s.nr}">${SPALTEN.map(([, f, z]) => `<td${z ? ' class="zahl"' : ''}>${esc(String(f(s)))}</td>`).join('')}</tr>`).join('') +
     '</tbody>';
 }
 
@@ -257,4 +258,19 @@ export function csv(serien: readonly Serie[]): string {
   const d = [...serien].sort((a, b) => +a.zeit - +b.zeit);
   const zeilen = [SPALTEN.map((s) => s[0]), ...d.map((s) => SPALTEN.map(([, f]) => String(f(s))))];
   return '\ufeff' + zeilen.map((z) => z.map((w) => `"${w.replace(/"/g, '""')}"`).join(';')).join('\r\n');
+}
+
+// ---------- Einzelne Serie ansehen ----------
+export function serieInfo(s: Serie): string {
+  const a = s.angaben ?? {};
+  const teile = [
+    `${datum(s.zeit)}, ${uhr(s.zeit)} Uhr`,
+    `${s.anzahl} Treffer`,
+    s.fleck !== null ? `Fleck ${mm(s.fleck)} mm` : null,
+    s.lage ? `Lage ${lage(s.lage)}` : null,
+    s.entfernungM !== undefined ? `${s.entfernungM} m` : null,
+    scheibenName(s.scheibe),
+    a.waffe, a.munition, anschlagText(a.anschlag), a.tagesform && `Tagesform ${a.tagesform}`, a.notiz && `„${a.notiz}“`,
+  ].filter(Boolean) as string[];
+  return `<p class="infozeile">${teile.map(esc).join(' · ')}</p><p class="dateizeile">${esc(s.datei)} · ${s.quelle === 'png' ? 'Daten aus dem PNG' : s.quelle === 'qr' ? 'aus dem QR-Code' : 'Beispieldaten'}</p>`;
 }

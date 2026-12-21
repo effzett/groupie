@@ -20,6 +20,10 @@ export interface Serie {
   treffer: [number, number][];
   datei: string;
   quelle: Quelle;
+  /** Laufende Nummer in der geladenen Liste (zum Anklicken). */
+  nr?: number;
+  /** Die Bilddatei selbst (nur im Speicher, solange die Seite offen ist). */
+  bild?: Blob;
   // abgeleitet
   anzahl: number;
   fleck: number | null; // 2·CEP50 in mm
