@@ -19,6 +19,11 @@
       <label>Scheibe <select id="scheibe"></select></label>
       <label id="streckeBox" hidden>Bekannte Strecke <input id="streckeMm" type="number" inputmode="decimal" min="1" step="any" value="100"> mm</label>
       <label>Kaliber <select id="kaliber"></select></label>
+      <label class="nurEA">Entfernung <select id="entfernung">
+        <option value="10">10 m</option><option value="15">15 m</option><option value="25" selected>25 m</option>
+        <option value="50">50 m</option><option value="100">100 m</option><option value="300">300 m</option>
+        <option value="andere">andere …</option></select>
+        <input id="entfernungFrei" type="number" inputmode="decimal" min="1" step="any" hidden> <span id="entfernungEinheit" hidden>m</span></label>
       <label class="knopf haupt">Foto wählen<input id="foto" type="file" accept="image/*" hidden /></label>
     </section>
 
@@ -68,6 +73,8 @@
       <div class="experte nurEA" id="experte">
         <h3>Für Experten</h3>
         <div class="eagrid">
+          <div><span class="etikett">Fleck als Winkel</span><span id="eaWinkel">–</span></div>
+          <div><span class="etikett">Entfernung</span><span id="eaEntf">–</span></div>
           <div><span class="etikett">Streuung <span style="text-transform:none">σ</span></span><span id="eaSigma">–</span></div>
           <div><span class="etikett">Mittlerer Radius</span><span id="eaMr">–</span></div>
           <div><span class="etikett">Ausdehnung</span><span id="eaEs">–</span></div>
@@ -84,6 +91,7 @@
         <div class="nurEA">
           <p><b>± beim Fleck:</b> So genau ist der Fleck bei dieser Trefferzahl bestimmt (eine Standardabweichung). Bei 5 Schüssen rund ±25 %, bei 10 rund ±17 %, bei 20 rund ±11 %. Kleinere Unterschiede zwischen zwei Serien sind Zufall.</p>
           <p><b>Streuung σ</b> ist die Standardabweichung der Schüsse je Richtung (Rayleigh-Modell, um die Gruppenmitte, für kleine Trefferzahlen korrigiert). Der Fleck ist 2,355 · σ.</p>
+          <p><b>Fleck als Winkel</b> rechnet den Fleck auf die Entfernung um (oben bei „Entfernung“ einstellen): mrad = Millimeter je Meter Entfernung, MOA = Winkelminuten. So lassen sich Serien auf verschiedenen Distanzen vergleichen – bei Kurzwaffen gut, bei Langwaffen auf große Distanz nur näherungsweise, weil Wind und Ballistik nicht linear mitwachsen.</p>
           <p><b>Mittlerer Radius</b> ist der durchschnittliche Abstand der Treffer von der Gruppenmitte.</p>
           <p><b>Ausdehnung</b> ist der größte Abstand zweier Treffer (Mitte zu Mitte), <b>Breite × Höhe</b> die Abmessung des Rechtecks um alle Treffer. Beide hängen an den äußersten Schüssen und wachsen mit der Trefferzahl – zum Vergleich von Serien mit verschiedener Schusszahl taugt deshalb nur der Fleck.</p>
           <p><b>p-Wert bei der Lage:</b> Wahrscheinlichkeit, dass eine so große Abweichung von der Mitte allein durch die Streuung zustande kommt. Unter 0,05 gilt sie als echt – dann lohnt ein Blick auf die Visierung.</p>

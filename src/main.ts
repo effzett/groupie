@@ -5,7 +5,7 @@ import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
   zuMm, zuPixel, type Kalibrierung, expertenwerte,
 } from './auswertung';
-import { MIN_TREFFER_LAGE, type Punkt, runderUmriss } from './stats';
+import { MIN_TREFFER_LAGE, type Punkt, runderUmriss, moa } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
 import { ergebnisDaten, qrKurzform } from './ergebnisformat';
 
@@ -94,6 +94,20 @@ $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer lö
 $('neukal').onclick = () => neuKalibrieren();
 // Expertenansicht: zusätzliche Kennzahlen und Erklärungen, Einstellung wird im Browser gemerkt
 const eaBox = $<HTMLInputElement>('ea');
+// Entfernung (nur Expertenansicht). Wird nicht gemerkt: Bei jedem Start steht 25 m da und muss bewusst bestätigt werden.
+const selEntf = $<HTMLSelectElement>('entfernung'), entfFrei = $<HTMLInputElement>('entfernungFrei');
+function entfernungM(): number | null {
+  if (selEntf.value !== 'andere') return Number(selEntf.value);
+  const v = Number(entfFrei.value.replace(',', '.'));
+  return v > 0 ? v : null;
+}
+selEntf.onchange = () => {
+  const frei = selEntf.value === 'andere';
+  entfFrei.hidden = !frei; $('entfernungEinheit').hidden = !frei;
+  if (frei) entfFrei.focus();
+  ergebnisZeigen();
+};
+entfFrei.oninput = () => ergebnisZeigen();
 try { eaBox.checked = localStorage.getItem('groupie.experte') === '1'; } catch { /* kein Speicher */ }
 document.body.classList.toggle('ea', eaBox.checked);
 eaBox.onchange = () => {
@@ -457,6 +471,23 @@ async function ergebnisTeilen() {
     : Math.max(80, weitester * 1.3);
   const datum = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const kaliberName = KALIBER.find((k) => k.mm === z.kaliberMm)?.name ?? '';
+  // Expertenansicht: Entfernung, Kennzahlen und Unsicherheit kommen mit ins Bild und in die Daten
+  const ea = eaBox.checked;
+  const entf = ea ? entfernungM() : null;
+  const w = ea ? expertenwerte(z.treffer.map((p) => zuMm(p, kal))) : null;
+  const de = (x: number, k = 0) => x.toFixed(k).replace('.', ',');
+  const experte = ea && w ? {
+    unsicher: `± ${Math.round(w.unsicherheit * 100)} %  (bei ${e.anzahl} Treffern)`,
+    felder: [
+      ...(entf ? [{ etikett: 'Entfernung', wert: `${de(entf, entf % 1 ? 1 : 0)} m` }] : []),
+      ...(entf && e.fleckDurchmesser !== null ? [{ etikett: 'Fleck als Winkel', wert: `${de(e.fleckDurchmesser / entf, 1)} mrad · ${de(moa(e.fleckDurchmesser, entf * 1000), 1)} MOA` }] : []),
+      { etikett: 'Streuung σ', wert: `${de(w.sigma, w.sigma < 10 ? 1 : 0)} mm` },
+      { etikett: 'Mittl. Radius', wert: `${de(w.mittlererRadius, w.mittlererRadius < 10 ? 1 : 0)} mm` },
+      { etikett: 'Ausdehnung', wert: `${Math.round(w.ausdehnung)} mm` },
+      { etikett: 'Breite × Höhe', wert: `${Math.round(w.breite)} × ${Math.round(w.hoehe)} mm` },
+      ...(e.lage && e.anzahl >= MIN_TREFFER_LAGE ? [{ etikett: 'Lage zufällig?', wert: e.lage.p < 0.01 ? 'p < 0,01' : `p = ${de(e.lage.p, 2)}` }] : []),
+    ],
+  } : null;
   const zeilen = [
     { etikett: 'Treffer', wert: String(e.anzahl) },
     ...(e.ringSumme !== null ? [{ etikett: 'Ringe', wert: String(e.ringSumme) }] : []),
@@ -467,12 +498,13 @@ async function ergebnisTeilen() {
       bild: z.bild, mitte, winkel: -Math.PI / 2 - Math.atan2(oben.y, oben.x), radiusPx: sichtMm * ppm,
       overlay: (g, s) => overlayZeichnen(g, s),
       zeilen, fleck: e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : '–',
-      titel: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
-      anzahl: e.anzahl, qrInfo: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
+      titel: `${datum} · ${z.scheibe.name} · ${kaliberName}${entf ? ` · ${de(entf, entf % 1 ? 1 : 0)} m` : ''}`,
+      anzahl: e.anzahl, qrInfo: `${datum} · ${z.scheibe.name} · ${kaliberName}`, experte,
       ...((): { daten: string; qr: string | null } => { const dat = ergebnisDaten({
         app: APP_VERSION, zeit: isoMitZone(new Date()),
         scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien, ...(z.scheibe.ringWerte ? { ringWerte: z.scheibe.ringWerte } : {}) },
         kaliberMm: z.kaliberMm,
+        ...(entf ? { entfernungM: entf } : {}),
         treffer: z.treffer.map((p) => zuMm(p, kal)),
         auswertung: {
           anzahl: e.anzahl,
@@ -556,6 +588,10 @@ function ergebnisZeigen() {
   $('lagehinweis').textContent = hinweis;
   const w = expertenwerte(z.treffer.map((p) => zuMm(p, z.kal!)));
   $('unsicher').textContent = w ? `± ${Math.round(w.unsicherheit * 100)} % (bei ${e.anzahl} Treffern)` : '';
+  const entf = entfernungM();
+  $('eaEntf').textContent = entf ? `${de(entf, entf % 1 ? 1 : 0)} m` : '–';
+  $('eaWinkel').textContent = e.fleckDurchmesser !== null && entf
+    ? `${de(e.fleckDurchmesser / entf, 1)} mrad · ${de(moa(e.fleckDurchmesser, entf * 1000), 1)} MOA` : '–';
   $('eaSigma').textContent = w ? `${de(w.sigma, w.sigma < 10 ? 1 : 0)} mm` : '–';
   $('eaMr').textContent = w ? `${de(w.mittlererRadius, w.mittlererRadius < 10 ? 1 : 0)} mm` : '–';
   $('eaEs').textContent = w ? `${Math.round(w.ausdehnung)} mm` : '–';

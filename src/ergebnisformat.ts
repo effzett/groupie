@@ -13,6 +13,8 @@ export interface ErgebnisV1 {
   zeit: string; // ISO 8601 mit Zeitzone
   scheibe: { id: string; name: string; ringRadienMm: number[]; ringWerte?: number[] };
   kaliberMm: number;
+  /** Schussentfernung in m – nur gesetzt, wenn sie in der Expertenansicht angegeben wurde. */
+  entfernungM?: number;
   /** Treffer in mm relativ zur Scheibenmitte; x nach rechts, y nach oben (12 Uhr). 0,1 mm gerundet. */
   treffer: [number, number][];
   /** Abgeleitete Werte zur Information; maßgeblich sind die Treffer. */
@@ -109,24 +111,42 @@ function zahl36(v: number): string {
   return n.toString(36).toUpperCase().padStart(3, '0');
 }
 
+export const QR_PRAEFIX_2 = 'GR2';
+
+/**
+ * Kurzform für den QR-Code. Ohne Zusatzangaben GR1 (wie bisher), mit Zusatzangaben GR2:
+ * GR2/<SCHEIBE>/<KALIBER>/<JJMMTTHHMM>/<ZUSATZ>/<TREFFER>, ZUSATZ = Einträge „<Buchstabe><Wert>“, mit „+“ verbunden,
+ * z. B. „E25“ (Entfernung 25 m). Leser ignorieren unbekannte Buchstaben.
+ */
 export function qrKurzform(d: ErgebnisV1): string | null {
   if (d.treffer.length > QR_MAX_TREFFER) return null;
+  const zusatz: string[] = [];
+  if (d.entfernungM && d.entfernungM > 0) zusatz.push('E' + Math.round(d.entfernungM));
   const z = d.zeit; // 2026-12-20T23:30:00+01:00
   const zeit = z.slice(2, 4) + z.slice(5, 7) + z.slice(8, 10) + z.slice(11, 13) + z.slice(14, 16);
   const scheibe = d.scheibe.id.toUpperCase().replace(/[^0-9A-Z-]/g, '');
   const treffer = d.treffer.map(([x, y]) => zahl36(x) + zahl36(y)).join('');
-  return `${QR_PRAEFIX}/${scheibe}/${Math.round(d.kaliberMm * 10)}/${zeit}/${treffer}`;
+  const kopf = `${scheibe}/${Math.round(d.kaliberMm * 10)}/${zeit}`;
+  return zusatz.length ? `${QR_PRAEFIX_2}/${kopf}/${zusatz.join('+')}/${treffer}` : `${QR_PRAEFIX}/${kopf}/${treffer}`;
 }
 
 /** Liest die Kurzform zurück (für spätere Programme und Tests). */
-export function qrLesen(text: string): { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][] } | null {
+export function qrLesen(text: string): { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][]; entfernungM?: number } | null {
   const teile = text.split('/');
-  if (teile.length !== 5 || teile[0] !== QR_PRAEFIX) return null;
+  let zusatz = '';
+  if (teile[0] === QR_PRAEFIX && teile.length === 5) { /* GR1 */ }
+  else if (teile[0] === QR_PRAEFIX_2 && teile.length === 6) zusatz = teile.splice(4, 1)[0];
+  else return null;
   const [, scheibe, kal, zeit, t] = teile;
   const treffer: [number, number][] = [];
   for (let i = 0; i + 6 <= t.length; i += 6) {
     const w = (s: string) => (parseInt(s, 36) - 3000) / 10;
     treffer.push([w(t.slice(i, i + 3)), w(t.slice(i + 3, i + 6))]);
   }
-  return { scheibe: scheibe.toLowerCase(), kaliberMm: Number(kal) / 10, zeit, treffer };
+  const erg: { scheibe: string; kaliberMm: number; zeit: string; treffer: [number, number][]; entfernungM?: number } =
+    { scheibe: scheibe.toLowerCase(), kaliberMm: Number(kal) / 10, zeit, treffer };
+  for (const z of zusatz.split('+').filter(Boolean)) {
+    if (z[0] === 'E' && Number(z.slice(1)) > 0) erg.entfernungM = Number(z.slice(1));
+  }
+  return erg;
 }

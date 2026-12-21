@@ -33,6 +33,7 @@ AirDrop, Mail, „In Dateien sichern“ und die Fotos-App erhalten sie in der Re
 | `scheibe.ringRadienMm` | Zahlen | Außenradien der Wertungszonen von innen nach außen in mm; leer bei freier Scheibe |
 | `scheibe.ringWerte` | Zahlen, optional | Wert jeder Zone in derselben Reihenfolge (z. B. `[10, 7]` bei BDS Nr. 10); fehlt das Feld, gilt 10, 9, 8, … |
 | `kaliberMm` | Zahl | Geschossdurchmesser in mm (für die Ringwertung) |
+| `entfernungM` | Zahl, optional | Schussentfernung in m; nur vorhanden, wenn sie in der Expertenansicht angegeben wurde. Fehlt das Feld, ist die Entfernung **unbekannt** (nicht 25 m annehmen). |
 | `treffer` | Liste von `[x, y]` | Trefferpositionen in mm, auf 0,1 mm gerundet |
 | `auswertung.anzahl` | Zahl | Anzahl Treffer |
 | `auswertung.fleckMm` | Zahl/null | Durchmesser des Flecks (2 × CEP50) in mm |
@@ -91,3 +92,20 @@ GR1/<SCHEIBE>/<KALIBER>/<JJMMTTHHMM>/<TREFFER>
 
 Beispiel: `GR1/BDS-9/90/2612202330/2BX2DR…` – der erste Treffer `2BX2DR` ist
 x = (36²·2 + 36·11 + 33 − 3000)/10 und y entsprechend.
+
+### Kurzform GR2 (mit Zusatzangaben)
+
+Sind Zusatzangaben vorhanden (derzeit nur die Entfernung), lautet die Kurzform:
+
+```
+GR2/<SCHEIBE>/<KALIBER>/<JJMMTTHHMM>/<ZUSATZ>/<TREFFER>
+```
+
+`ZUSATZ` besteht aus Einträgen `<Buchstabe><Wert>`, verbunden mit `+`:
+
+| Eintrag | Bedeutung |
+|---|---|
+| `E<n>` | Entfernung in m, z. B. `E25` |
+
+Leser ignorieren unbekannte Einträge. Ohne Zusatzangaben wird weiterhin GR1 erzeugt.
+Beispiel: `GR2/BDS-9/90/2612211700/E25/2BX2DR…`
