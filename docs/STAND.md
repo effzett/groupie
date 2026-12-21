@@ -61,3 +61,19 @@ Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (M
 - Version von GroupieTour: `tour/src/version.ts` (wird oben und im Fuß angezeigt). Groupies Service Worker fängt den
   Unterordner `tour/` nicht ab (nötig, sobald Groupie selbst unter `groupie/` läuft und Tour unter `groupie/tour/`).
 - Geplant: Umschaltknopf Groupie ⇄ GroupieTour in beiden Apps (relativer Link `tour/` bzw. `../`), beim Zusammenführen.
+
+## Geplante Ordnerstruktur auf dem Server (Vorschlag Frank, 22.12.2026)
+
+```
+groupie/            Infoseite (Anleitung, Video) mit Knöpfen zu beiden Apps
+groupie/groupie/    aktive Groupie-Version
+groupie/tour/       aktive GroupieTour-Version
+groupie/test/       Groupie Test 1      groupie/tourtest/   GroupieTour Test 1
+groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
+```
+- Jede App in einem eigenen Geschwisterordner → Service-Worker-Bereiche überschneiden sich nicht.
+- Umschaltknopf zeigt auf den Partnerordner (`../tour/` ⇄ `../groupie/`, `../tourtest2/` ⇄ `../test2/` …);
+  das Ziel wird beim Bauen festgelegt (eine Einstellung je Paar), nicht im Code fest verdrahtet.
+- Achtung: localStorage gilt für die ganze Domain, nicht pro Ordner – Einstellungen (Expertenansicht, Angaben)
+  teilen sich alle Groupie-Versionen. Bei Bedarf Schlüssel mit Ordnerpräfix versehen.
+- Beim Umzug von test/ nach groupie/groupie/ müssen Mitglieder das Home-Bildschirm-Symbol neu anlegen.
