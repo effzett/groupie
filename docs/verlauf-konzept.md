@@ -1,10 +1,14 @@
-# Groupie Verlauf – Konzept (in Arbeit)
+# GroupieTour – Konzept (in Arbeit)
 
 Auswertung vieler Groupie-Ergebnisbilder über die Zeit. Stand: 21.12.2026, Konzeptphase – noch keine Umsetzung.
 
 ## Festgelegt
 
-- **Eigene Seite/App im selben Repository** (z. B. vfs93.de/groupie/verlauf/), nutzt `ergebnisformat.ts` und `stats.ts`
+- **Name: GroupieTour** – „eine Reise durch die Groupie-Daten“, Platz für viele Aspekte.
+- **Logo:** gleiche Wortmarke, Farben und Schrift wie Groupie; eigenes Symbol: **drei O-Ringe, von groß nach klein**
+  (der Fleck wird über die Zeit kleiner). Entwürfe stehen noch aus.
+
+- **Eigene Seite/App im selben Repository** (z. B. vfs93.de/groupie/tour/), nutzt `ergebnisformat.ts` und `stats.ts`
   gemeinsam mit Groupie. Spätere Integration möglich, Groupie selbst bleibt schlank.
 - **Jeder für sich:** keine Personenverwaltung, keine Vereinsauswertung.
 - **Computer und Handy**, Schwerpunkt Computer (ca. 70 %).
@@ -19,9 +23,9 @@ Gemeinsames Repository, aber klar getrennt:
 
 - `src/kern/` – gemeinsamer Kern ohne Bedienoberfläche: `stats.ts`, `ergebnisformat.ts`, `scheiben.ts`,
   QR-Teil von `angaben.ts`. Regel: Kern importiert nichts aus den Apps; jede Änderung nur mit Tests.
-- `src/groupie/` und `src/verlauf/` – die beiden Apps, die nur den Kern nutzen, nie einander.
-- Getrennte Builds (`dist/groupie`, `dist/verlauf`), getrennte Versionsnummern, getrennte Ordner auf dem Server.
-- Ein Testlauf prüft beide: insbesondere den Rundweg „Groupie schreibt Bild/QR → Verlauf liest“.
+- `src/groupie/` und `src/tour/` – die beiden Apps, die nur den Kern nutzen, nie einander.
+- Getrennte Builds (`dist/groupie`, `dist/tour`), getrennte Versionsnummern, getrennte Ordner auf dem Server.
+- Ein Testlauf prüft beide: insbesondere den Rundweg „Groupie schreibt Bild/QR → GroupieTour liest“.
 - Umbau erst, wenn `phase2` in `main` zusammengeführt ist (vermeidet Konflikte).
 
 ## Ausbaustufen (Vorschlag)
