@@ -31,6 +31,30 @@
       <table id="berichtTabelle"></table>
     </details>
 
+    <details class="hilfe">
+      <summary>So geht's</summary>
+      <div class="hilfetext">
+        <p><b>Bilder laden.</b> GroupieTour liest die Ergebnisbilder, die Groupie beim Teilen erzeugt – aus dem QR-Code oder,
+          bei unveränderten PNG-Bildern, aus den Daten im Bild. Am Computer einen ganzen Ordner wählen (Unterordner werden
+          mitgelesen) oder Bilder auf die Seite ziehen; auf dem Handy „Bilder laden“. Doppelte Bilder werden erkannt.
+          Was nicht gelesen werden konnte, steht im Einlesebericht.</p>
+        <p><b>Fleck</b> ist der Durchmesser des Kreises, in dem die Hälfte der Schüsse liegt – je kleiner, desto besser.
+          Der graue Balken an jedem Punkt zeigt, wie genau sich der Fleck aus wenigen Schüssen bestimmen lässt: Bei 5 Schuss
+          schwankt er schon von allein um etwa ±25&nbsp;%.</p>
+        <p><b>Lage</b> ist, wie weit der Mittelpunkt der Gruppe von der Scheibenmitte entfernt liegt – getrennt nach Seite und Höhe.
+          Über viele Serien gemittelt zeigt sie, ob das Visier passt. <b class="rotschrift">Rot</b> wird eine Zahl nur, wenn die
+          Abweichung sicher (mehr als doppelt so groß wie ihre Unsicherheit) und relevant ist (mind. 5&nbsp;mm und 10&nbsp;% des Flecks).</p>
+        <p><b>Visier verstellt?</b> In Groupie (Expertenansicht, „Angaben zur Serie“) bei der ersten Serie danach eine Notiz mit dem
+          Wort „Visier“ eintragen, z.&nbsp;B. „Visier 2 links“. In GroupieTour erscheint sie als gestrichelte Linie; antippen zeigt nur
+          noch die Serien ab dieser Verstellung.</p>
+        <p><b>Vergleichen</b> geht nach Munition, Waffe, Anschlag, Tagesform, Entfernung oder Scheibe – sofern die Angaben in
+          Groupie eingetragen wurden. Bei wenigen Serien sind Unterschiede meist Zufall.</p>
+        <p><b>Antippen</b> eines Punkts oder einer Tabellenzeile zeigt das Originalbild der Serie. <b>Sichern</b> als Bild, PDF
+          oder Tabelle (CSV) – immer das, was die Filter gerade zeigen.</p>
+        <p><b>Datenschutz:</b> Alles passiert auf deinem Gerät. Nichts wird hochgeladen, nichts im Browser gespeichert.</p>
+      </div>
+    </details>
+
     <section class="leer" id="leer">
       <h2>Lade deine geteilten Groupie-Bilder</h2>
       <p>Wähle einen Ordner (auch mit Unterordnern) oder einzelne Bilder. Am Computer kannst du sie auch einfach
@@ -85,13 +109,17 @@
 
         <section class="ansicht" id="vergleich" hidden>
           <div class="karte">
-            <h2>Vergleichen</h2>
-            <label class="wahlzeile">Vergleiche nach <select id="merkmal">
+            <div class="kartenkopf"><h2>Vergleichen</h2>
+            <div class="wahlen"><label>Zeige <select id="vergleichGroesse"><option value="fleck">Fleck</option><option value="lage">Lage (Visier)</option></select></label>
+            <label>nach <select id="merkmal">
               <option value="munition">Munition</option><option value="waffe">Waffe</option>
               <option value="anschlag">Anschlag</option><option value="tagesform">Tagesform</option>
-              <option value="entfernung">Entfernung</option><option value="scheibe">Scheibe</option></select></label>
+              <option value="entfernung">Entfernung</option><option value="scheibe">Scheibe</option></select></label></div></div>
             <div class="diagramm" id="vergleichDiagramm"></div>
-            <p class="hinweis">Jeder Punkt ist eine Serie, der rote Strich der Median. Unterschiede unter etwa 20&nbsp;% sind bei wenigen Serien
+            <p class="legende" id="vergleichLegende" hidden>Lage je Gruppe: jeder Punkt ist der Mittelpunkt einer Serie, der Strich das
+              Mittel der Gruppe (Zahl darüber in mm). <b class="rotschrift">Rot</b> nur, wenn die Abweichung sicher und relevant ist – wie im Verlauf.
+              So sieht man, ob eine Munition woanders trifft als die andere.</p>
+            <p class="hinweis" id="vergleichHinweis">Jeder Punkt ist eine Serie, der rote Strich der Median. Unterschiede unter etwa 20&nbsp;% sind bei wenigen Serien
               meist Zufall – erst bei rund 10 Serien je Gruppe wird es aussagekräftig. Waffe, Munition, Anschlag und Tagesform
               gibt es nur bei Bildern aus der Expertenansicht. Tagesform am besten <i>vor</i> der Serie eintragen.</p>
           </div>

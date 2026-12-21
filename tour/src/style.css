@@ -99,4 +99,9 @@ tr.klickbar:hover td { background: #FBF7F0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; background: #FFF6D9; border: 1px solid #EBD9A0; color: #6B5417; border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; font-weight: 600; }
 .chip button { border: 0; background: #EBD9A0; color: #6B5417; width: 26px; height: 26px; border-radius: 50%; font-size: 17px; line-height: 1; cursor: pointer; }
 .visiermarke:hover line { stroke-width: 3; }
+.hilfe { margin: 6px 0; font-size: 14px; }
+.hilfe summary { cursor: pointer; color: var(--anthrazit); font-weight: 600; padding: 4px 0; }
+.hilfetext { background: #fff; border-radius: 12px; padding: 4px 16px; margin-top: 6px; line-height: 1.55; max-width: 820px; }
+.hilfetext p { margin: 10px 0; }
+@media print { .hilfe { display: none !important; } }
 [hidden] { display: none !important; }

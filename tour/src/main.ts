@@ -1,7 +1,7 @@
 /** GroupieTour – Bedienung: Einlesen, Filtern, Ansichten, Sichern. Speichert nichts im Browser. */
 import './style.css';
 import { beispielSerien } from './beispiel';
-import { csv, gesamtbild, kennzahlen, lageKennzahlen, lageVerlauf, serieInfo, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
+import { csv, gesamtbild, kennzahlen, lageKennzahlen, lageVerlauf, serieInfo, tabelle, verlauf, vergleich, vergleichLage, type Merkmal } from './ansichten';
 import { TOUR_VERSION } from './version';
 import { bildAusgeben, bildErzeugen, kachelnLesen } from './bild';
 import { dateiLesen, istBild, type Befund } from './lesen';
@@ -124,9 +124,15 @@ function alles() {
 
 function zeichnen(d: Serie[]) {
   if (ansicht === 'verlauf') verlaufZeichnen(d);
-  if (ansicht === 'vergleich') vergleich($('vergleichDiagramm'), d, $<HTMLSelectElement>('merkmal').value as Merkmal);
+  if (ansicht === 'vergleich') vergleichZeichnen(d);
   if (ansicht === 'gesamt') gesamtbild($('gesamtDiagramm'), $('gesamtWerte'), d);
   if (ansicht === 'serien') tabelle($('tabelle'), d);
+}
+
+function vergleichZeichnen(d: Serie[]) {
+  const m = $<HTMLSelectElement>('merkmal').value as Merkmal, lage = $<HTMLSelectElement>('vergleichGroesse').value === 'lage';
+  $('vergleichLegende').hidden = !lage; $('vergleichHinweis').hidden = lage;
+  if (lage) vergleichLage($('vergleichDiagramm'), d, m); else vergleich($('vergleichDiagramm'), d, m);
 }
 
 function verlaufZeichnen(d: Serie[]) {
@@ -182,6 +188,7 @@ $('filterZurueck').addEventListener('click', () => {
   filterVorschlagen(); alles();
 });
 $('merkmal').addEventListener('change', alles);
+$('vergleichGroesse').addEventListener('change', alles);
 $('achse').addEventListener('change', alles);
 $('groesse').addEventListener('change', alles);
 
@@ -225,7 +232,7 @@ $('drucken').addEventListener('click', () => {
   // alle Ansichten zeichnen, damit der Ausdruck vollständig ist
   const d = filtern(serien, filterLesen());
   verlaufZeichnen(d);
-  vergleich($('vergleichDiagramm'), d, $<HTMLSelectElement>('merkmal').value as Merkmal);
+  vergleichZeichnen(d);
   gesamtbild($('gesamtDiagramm'), $('gesamtWerte'), d); tabelle($('tabelle'), d);
   window.print();
 });
@@ -247,7 +254,7 @@ $('alsBild').addEventListener('click', async () => {
   if (abVisier) zeilen.push($('visierText').textContent ?? '');
   if (beispiel) zeilen.push('Beispieldaten (erfunden)');
   const titel = ansicht === 'verlauf' ? $('verlaufTitel').textContent ?? ''
-    : ansicht === 'vergleich' ? `Vergleich nach ${$<HTMLSelectElement>('merkmal').selectedOptions[0].text}` : 'Alle Treffer auf einer Scheibe';
+    : ansicht === 'vergleich' ? `${$<HTMLSelectElement>('vergleichGroesse').value === 'lage' ? 'Lage' : 'Fleck'} nach ${$<HTMLSelectElement>('merkmal').selectedOptions[0].text}` : 'Alle Treffer auf einer Scheibe';
   const svg = document.querySelector<SVGSVGElement>(`#${ansicht} .diagramm svg`);
   const kacheln = kachelnLesen(ansicht === 'verlauf' ? $('kennzahlen') : ansicht === 'gesamt' ? $('gesamtWerte') : null);
   const heute = new Date();

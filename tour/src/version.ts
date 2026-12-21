@@ -1,1 +1,1 @@
-export const TOUR_VERSION = '0.4.0';
+export const TOUR_VERSION = '0.5.0';

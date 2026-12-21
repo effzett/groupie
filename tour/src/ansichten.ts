@@ -202,6 +202,63 @@ export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Me
   el.innerHTML = svg + '</svg>';
 }
 
+/** Serien nach Merkmal gruppieren (QR- und PNG-Schreibweise zusammengefasst), größte Gruppe zuerst, „ohne Angabe“ zuletzt. */
+function gruppieren(d: readonly Serie[], merkmal: Merkmal): { name: string; serien: Serie[] }[] {
+  const g = new Map<string, Serie[]>(), anzeige = new Map<string, string>();
+  d.forEach((s) => {
+    const w = merkmalWert(s, merkmal), k = w === OHNE ? OHNE : qrText(w, 40) || w;
+    g.set(k, [...(g.get(k) ?? []), s]);
+    const bisher = anzeige.get(k);
+    if (!bisher || (bisher === bisher.toUpperCase() && w !== w.toUpperCase())) anzeige.set(k, w);
+  });
+  return [...g.keys()]
+    .sort((a, b) => (a === OHNE ? 1 : b === OHNE ? -1 : g.get(b)!.length - g.get(a)!.length))
+    .map((k) => ({ name: anzeige.get(k) ?? k, serien: g.get(k)! }));
+}
+
+/** Lage je Gruppe: links Seite, rechts Höhe; Punkte = Serien, Strich = Mittel (rot nur, wenn sicher und relevant). */
+export function vergleichLage(el: HTMLElement, serien: readonly Serie[], merkmal: Merkmal) {
+  const d = mitFleck(serien);
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  const gruppen = gruppieren(d, merkmal);
+  const W = Math.max(300, el.clientWidth || 760), schmal = W < 560, zeile = schmal ? 92 : 60, L = schmal ? 8 : 170, R = 8, luecke = 28, O = 30;
+  const H = O + gruppen.length * zeile + 30;
+  const pw = (W - L - R - luecke) / 2;
+  const amax = Math.max(10, ...d.flatMap((s) => [Math.abs(s.lage![0]), Math.abs(s.lage![1])]));
+  const ymax = Math.ceil(amax / 10) * 10, schritt = ymax > 60 ? 25 : ymax > 30 ? 10 : 5;
+  const X = (panel: 0 | 1, v: number) => L + panel * (pw + luecke) + pw / 2 + (v / ymax) * (pw / 2);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lage nach ${merkmal}">`;
+  ([[0, 'Seite', 'links', 'rechts'], [1, 'Höhe', 'tief', 'hoch']] as const).forEach(([p, titel, minus, plus]) => {
+    const x0 = L + p * (pw + luecke);
+    svg += `<text x="${x0 + pw / 2}" y="14" text-anchor="middle" font-size="13" font-weight="700" fill="#17181C">${titel}</text>`;
+    svg += `<text x="${x0}" y="14" font-size="11" fill="#5F594F">${minus}</text><text x="${x0 + pw}" y="14" text-anchor="end" font-size="11" fill="#5F594F">${plus}</text>`;
+    for (let v = -ymax; v <= ymax; v += schritt) {
+      if (Math.abs(v) % schritt) continue;
+      svg += `<line x1="${X(p, v)}" x2="${X(p, v)}" y1="${O - 6}" y2="${H - 26}" stroke="${v === 0 ? '#9C968C' : '#ECE7DD'}" stroke-width="${v === 0 ? 1.5 : 1}"/>`;
+      if (Math.abs(v) < ymax && (!schmal || v % (schritt * 2) === 0)) svg += `<text x="${X(p, v)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#5F594F">${v > 0 ? '+' : ''}${v}</text>`;
+    }
+  });
+  gruppen.forEach(({ name, serien: gs }, i) => {
+    const wenig = gs.length < 5, farbe = wenig ? '#B3402A' : '#5F594F';
+    const mitte = O + i * zeile + zeile / 2, y = schmal ? mitte + 12 : mitte;
+    const anzahl = `${gs.length} Serie${gs.length === 1 ? '' : 'n'}${wenig ? ' – zu wenig' : ''}`;
+    if (schmal) svg += `<text x="0" y="${mitte - 30}" font-size="15" font-weight="600" fill="#17181C">${esc(name)}<tspan font-size="12" font-weight="400" fill="${farbe}"> · ${anzahl}</tspan></text>`;
+    else svg += `<text x="0" y="${y - 3}" font-size="15" font-weight="600" fill="#17181C">${esc(name.length > 20 ? name.slice(0, 19) + '…' : name)}</text><text x="0" y="${y + 15}" font-size="12" fill="${farbe}">${anzahl}</text>`;
+    const g = mittlereLage(gs)!, fleckMed = median(gs.map((s) => s.fleck!));
+    ([0, 1] as const).forEach((p) => {
+      gs.forEach((s, j) => {
+        const x = X(p, Math.max(-ymax, Math.min(ymax, s.lage![p]))), yy = y + ((j % 3) - 1) * 6;
+        svg += `<g class="klickbar" data-nr="${s.nr}"><circle cx="${x}" cy="${yy}" r="9" fill="transparent"/><circle cx="${x}" cy="${yy}" r="4.5" fill="#17181C" fill-opacity="${wenig ? 0.35 : 0.7}"/></g>`;
+      });
+      const w = p === 0 ? g.seite : g.hoehe, rot = auffaellig(w, fleckMed);
+      const xm = X(p, Math.max(-ymax, Math.min(ymax, w.m)));
+      svg += `<line x1="${xm}" x2="${xm}" y1="${y - 16}" y2="${y + 16}" stroke="${rot ? '#D8432B' : '#5F594F'}" stroke-width="4" stroke-linecap="round"><title>${esc(`${name}: ${Math.abs(w.m).toFixed(1)} mm ${w.m >= 0 ? (p ? 'hoch' : 'rechts') : p ? 'tief' : 'links'} ± ${w.se.toFixed(1)} mm${rot ? ' – auffällig' : ''}`)}</title></line>`;
+      svg += `<text x="${xm}" y="${y - 20}" text-anchor="middle" font-size="12" font-weight="700" fill="${rot ? '#D8432B' : '#5F594F'}">${w.m >= 0 ? '+' : '−'}${Math.abs(w.m).toFixed(0)}</text>`;
+    });
+  });
+  el.innerHTML = svg + '</svg>';
+}
+
 // ---------- Gesamtbild ----------
 export function gesamtbild(el: HTMLElement, werteEl: HTMLElement, serien: readonly Serie[]) {
   const d = [...serien].sort((a, b) => +a.zeit - +b.zeit);
