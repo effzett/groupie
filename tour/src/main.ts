@@ -1,0 +1,228 @@
+/** GroupieTour – Bedienung: Einlesen, Filtern, Ansichten, Sichern. Speichert nichts im Browser. */
+import './style.css';
+import { beispielSerien } from './beispiel';
+import { csv, gesamtbild, kennzahlen, tabelle, verlauf, vergleich, type Merkmal } from './ansichten';
+import { dateiLesen, istBild, type Befund } from './lesen';
+import { filtern, haeufigsteEntfernung, schluessel, type Filter, type Serie } from './serien';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+let serien: Serie[] = [];
+let befunde: Befund[] = [];
+let beispiel = false;
+let ansicht = 'verlauf';
+let liest = false;
+
+// ---------- Einlesen ----------
+async function einlesen(dateien: File[]) {
+  if (liest) return;
+  const bilder = dateien.filter(istBild);
+  const uebersprungen = dateien.length - bilder.length;
+  if (!bilder.length) { meldung(uebersprungen ? 'In der Auswahl sind keine Bilder.' : 'Keine Dateien gewählt.'); return; }
+  if (beispiel) { serien = []; befunde = []; beispiel = false; }
+  liest = true; knoepfeSperren(true);
+  const bekannt = new Set(serien.map(schluessel));
+  const fortschritt = $('fortschritt');
+  fortschritt.hidden = false;
+  for (let i = 0; i < bilder.length; i++) {
+    fortschritt.textContent = `Lese Bild ${i + 1} von ${bilder.length} …`;
+    const b = await dateiLesen(bilder[i]);
+    if (b.serie) {
+      const k = schluessel(b.serie);
+      if (bekannt.has(k)) {
+        const erst = serien.find((s) => schluessel(s) === k);
+        befunde.push({ datei: b.datei, status: 'doppelt', text: `gleiche Serie wie ${erst?.datei ?? 'eine andere Datei'}` });
+        continue;
+      }
+      bekannt.add(k); serien.push(b.serie);
+    }
+    befunde.push(b);
+  }
+  fortschritt.hidden = true;
+  liest = false; knoepfeSperren(false);
+  filterVorschlagen();
+  alles();
+  const neu = befunde.slice(-bilder.length).filter((b) => b.serie).length;
+  meldung(`${neu} Serie${neu === 1 ? '' : 'n'} eingelesen.` + (uebersprungen ? ` ${uebersprungen} andere Dateien übersprungen.` : ''));
+}
+
+function leeren() {
+  serien = []; befunde = []; beispiel = false;
+  filterVorschlagen(); alles();
+}
+
+function beispielZeigen() {
+  serien = beispielSerien(); befunde = []; beispiel = true;
+  filterVorschlagen(); alles();
+}
+
+function knoepfeSperren(an: boolean) {
+  document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.leiste button, .leiste input').forEach((k) => (k.disabled = an));
+  document.querySelectorAll('.leiste label.knopf').forEach((l) => l.classList.toggle('gesperrt', an));
+}
+
+// ---------- Filter ----------
+function filterLesen(): Filter {
+  const e = $<HTMLSelectElement>('entfernung').value;
+  const von = $<HTMLInputElement>('von').value, bis = $<HTMLInputElement>('bis').value;
+  return {
+    von: von ? new Date(von + 'T00:00') : undefined,
+    bis: bis ? new Date(bis + 'T00:00') : undefined,
+    entfernung: e === 'alle' ? 'alle' : Number(e),
+    ohneEntfernungMit: $<HTMLInputElement>('ohneEntfernung').checked,
+    scheibe: $<HTMLSelectElement>('scheibe').value,
+    minTreffer: Number($<HTMLSelectElement>('minTreffer').value),
+  };
+}
+
+/** Auswahllisten aus den Daten füllen; Entfernung vorbelegen mit der häufigsten. */
+function filterVorschlagen() {
+  const entf = [...new Set(serien.map((s) => s.entfernungM).filter((e): e is number => e !== undefined))].sort((a, b) => a - b);
+  const ohne = serien.filter((s) => s.entfernungM === undefined).length;
+  const anz = (e: number) => serien.filter((s) => s.entfernungM === e).length;
+  const sel = $<HTMLSelectElement>('entfernung');
+  const vorher = sel.value;
+  sel.innerHTML = `<option value="alle">alle</option>` + entf.map((e) => `<option value="${e}">${e} m (${anz(e)})</option>`).join('');
+  const h = haeufigsteEntfernung(serien);
+  sel.value = entf.includes(Number(vorher)) ? vorher : h !== null ? String(h) : 'alle';
+  $('ohneEntfernungBox').hidden = ohne === 0 || sel.value === 'alle';
+  $('ohneEntfernungZahl').textContent = String(ohne);
+
+  const ids = [...new Set(serien.map((s) => s.scheibe))].sort();
+  const sch = $<HTMLSelectElement>('scheibe'), sv = sch.value;
+  sch.innerHTML = `<option value="alle">alle</option>` + ids.map((id) => `<option value="${id}">${id.toUpperCase()}</option>`).join('');
+  sch.value = ids.includes(sv) ? sv : 'alle';
+  $('scheibeBox').hidden = ids.length < 2;
+}
+
+// ---------- Anzeige ----------
+function alles() {
+  const leer = !serien.length;
+  $('leer').hidden = !leer;
+  $('inhalt').hidden = leer;
+  $('filter').hidden = leer;
+  $('beispielHinweis').hidden = !beispiel;
+  $('leeren').hidden = leer;
+  $('neu').hidden = leer || /iP(hone|ad|od)/.test(navigator.userAgent);
+  bericht();
+  if (leer) { $('status').textContent = 'Noch keine Ergebnisbilder geladen.'; return; }
+  const f = filterLesen();
+  $('ohneEntfernungBox').hidden = !serien.some((s) => s.entfernungM === undefined) || f.entfernung === 'alle';
+  const d = filtern(serien, f);
+  $('status').textContent = beispiel ? 'Beispieldaten: 20 erfundene Serien' : `${serien.length} Serie${serien.length === 1 ? '' : 'n'} geladen`;
+  $('anzahlGezeigt').textContent = d.length === serien.length ? `alle ${d.length} Serien` : `${d.length} von ${serien.length} Serien`;
+  $('mischHinweis').hidden = !(f.entfernung === 'alle' && new Set(d.map((s) => s.entfernungM ?? -1)).size > 1);
+  zeichnen(d);
+}
+
+function zeichnen(d: Serie[]) {
+  if (ansicht === 'verlauf') { verlauf($('verlaufDiagramm'), d, $<HTMLSelectElement>('achse').value === 'serie'); kennzahlen($('kennzahlen'), d); }
+  if (ansicht === 'vergleich') vergleich($('vergleichDiagramm'), d, $<HTMLSelectElement>('merkmal').value as Merkmal);
+  if (ansicht === 'gesamt') gesamtbild($('gesamtDiagramm'), $('gesamtWerte'), d);
+  if (ansicht === 'serien') tabelle($('tabelle'), d);
+}
+
+const STATUSTEXT: Record<Befund['status'], string> = { png: 'gelesen', qr: 'gelesen', doppelt: 'doppelt', keine: 'keine Daten', fehler: 'Fehler' };
+function bericht() {
+  const box = $<HTMLDetailsElement>('bericht');
+  box.hidden = !befunde.length;
+  if (!befunde.length) return;
+  const z = (s: Befund['status']) => befunde.filter((b) => b.status === s).length;
+  const teile = [`${z('qr') + z('png')} gelesen (${z('qr')} per QR-Code, ${z('png')} aus PNG-Daten)`];
+  if (z('doppelt')) teile.push(`${z('doppelt')} doppelt`);
+  if (z('keine')) teile.push(`${z('keine')} ohne Groupie-Daten`);
+  if (z('fehler')) teile.push(`${z('fehler')} nicht lesbar`);
+  $('berichtKurz').textContent = 'Einlesebericht: ' + teile.join(' · ');
+  const rang = { fehler: 0, keine: 1, doppelt: 2, qr: 3, png: 3 };
+  const zeilen = [...befunde].sort((a, b) => rang[a.status] - rang[b.status] || a.datei.localeCompare(b.datei));
+  $('berichtTabelle').innerHTML = '<tbody>' + zeilen.map((b) =>
+    `<tr class="${b.status}"><td>${esc(b.datei)}</td><td>${STATUSTEXT[b.status]}</td><td>${esc(b.text)}</td></tr>`).join('') + '</tbody>';
+}
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+function meldung(text: string) {
+  const t = $('toast'); t.textContent = text; t.hidden = false;
+  clearTimeout((meldung as unknown as { uhr: number }).uhr);
+  (meldung as unknown as { uhr: number }).uhr = window.setTimeout(() => (t.hidden = true), 4000);
+}
+
+// ---------- Ereignisse ----------
+function dateiwahl(id: string) {
+  const inp = $<HTMLInputElement>(id);
+  inp.addEventListener('change', () => { const f = [...(inp.files ?? [])]; inp.value = ''; einlesen(f); });
+}
+dateiwahl('ordner');
+dateiwahl('bilder');
+$('neu').addEventListener('click', () => { leeren(); $<HTMLInputElement>('ordner').click(); });
+$('leeren').addEventListener('click', () => { leeren(); meldung('Alles geleert.'); });
+$('beispiel').addEventListener('click', beispielZeigen);
+$('beispielWeg').addEventListener('click', (e) => { e.preventDefault(); leeren(); });
+
+for (const id of ['entfernung', 'von', 'bis', 'scheibe', 'minTreffer', 'ohneEntfernung']) $(id).addEventListener('change', alles);
+$('filterZurueck').addEventListener('click', () => {
+  $<HTMLInputElement>('von').value = ''; $<HTMLInputElement>('bis').value = '';
+  $<HTMLSelectElement>('minTreffer').value = '2'; $<HTMLSelectElement>('scheibe').value = 'alle';
+  $<HTMLInputElement>('ohneEntfernung').checked = true;
+  filterVorschlagen(); alles();
+});
+$('merkmal').addEventListener('change', alles);
+$('achse').addEventListener('change', alles);
+
+document.querySelectorAll<HTMLButtonElement>('.reiter button').forEach((b) => b.addEventListener('click', () => {
+  ansicht = b.dataset.ansicht!;
+  document.querySelectorAll('.reiter button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll<HTMLElement>('.ansicht').forEach((a) => (a.hidden = a.id !== ansicht));
+  alles();
+}));
+let breiteVorher = innerWidth;
+addEventListener('resize', () => { if (Math.abs(innerWidth - breiteVorher) > 40) { breiteVorher = innerWidth; alles(); } });
+
+// Ziehen & Ablegen auf die Seite (Computer)
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('ziehen'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('ziehen'); });
+addEventListener('drop', async (e) => {
+  e.preventDefault(); document.body.classList.remove('ziehen');
+  const dateien: File[] = [];
+  const items = [...(e.dataTransfer?.items ?? [])];
+  const eintraege = items.map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
+  if (eintraege.length) { for (const en of eintraege) await sammeln(en, dateien); }
+  else dateien.push(...(e.dataTransfer?.files ?? []));
+  einlesen(dateien);
+});
+async function sammeln(en: FileSystemEntry, ziel: File[], pfad = ''): Promise<void> {
+  if (en.isFile) {
+    const f = await new Promise<File>((ok, fehler) => (en as FileSystemFileEntry).file(ok, fehler));
+    Object.defineProperty(f, 'webkitRelativePath', { value: pfad + f.name });
+    ziel.push(f);
+  } else if (en.isDirectory) {
+    const leser = (en as FileSystemDirectoryEntry).createReader();
+    for (;;) {
+      const teil = await new Promise<FileSystemEntry[]>((ok, fehler) => leser.readEntries(ok, fehler));
+      if (!teil.length) break;
+      for (const k of teil) await sammeln(k, ziel, pfad + en.name + '/');
+    }
+  }
+}
+
+$('drucken').addEventListener('click', () => {
+  // alle Ansichten zeichnen, damit der Ausdruck vollständig ist
+  const d = filtern(serien, filterLesen());
+  verlauf($('verlaufDiagramm'), d, $<HTMLSelectElement>('achse').value === 'serie'); kennzahlen($('kennzahlen'), d);
+  vergleich($('vergleichDiagramm'), d, $<HTMLSelectElement>('merkmal').value as Merkmal);
+  gesamtbild($('gesamtDiagramm'), $('gesamtWerte'), d); tabelle($('tabelle'), d);
+  window.print();
+});
+$('csv').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv(filtern(serien, filterLesen()))], { type: 'text/csv' }));
+  a.download = beispiel ? 'groupietour-beispiel.csv' : 'groupietour-serien.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('alsBild').addEventListener('click', () => meldung('„Als Bild speichern“ kommt später.'));
+
+// Ordnerauswahl gibt es auf iPhone/iPad nicht – dort nur Bilder wählen
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  $('ordnerKnopf').hidden = true; $('neu').hidden = true;
+}
+alles();

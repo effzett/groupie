@@ -48,3 +48,12 @@ Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (M
 - Separate Verlauf-App (Web), die geteilte Bilder einliest (QR mit ZXing-tauglichem Leser, nicht OpenCV).
 - Kalibrierhilfe Nr. 10 (Achslinie X–10) – verworfen als zu kompliziert.
 - Doppelter Knopf „Ergebnis teilen“ – vorerst so lassen.
+
+## GroupieTour (Vorabversion, nur auf phase2)
+
+- Quellen in `tour/` (Vite-Root, nutzt den Kern aus `src/`), Bau: `npm run build:tour` → `dist-tour/`,
+  online unter `vfs93.de/groupie/tour/` (Inhalt von `dist-tour/` inkl. `.htaccess` hochladen).
+- Kann: Ordner/Bilder laden (auch Ziehen), PNG-Datenblock oder QR-Code lesen (GR1 und GR2, zxing-wasm, WASM liegt bei),
+  Doppelte erkennen, Einlesebericht, Filter (Entfernung inkl. „ohne Entfernung/V1“, Zeitraum, Scheibe, Mindesttreffer),
+  Verlauf (nach Datum oder Serie für Serie), Vergleich, Gesamtbild, Tabelle, Drucken/PDF, CSV. „Als Bild“ fehlt noch.
+- Getestet mit den echten WhatsApp-/Mail-Bildern: alle QR-Codes gelesen, Werte wie in Groupie.

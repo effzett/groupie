@@ -1,0 +1,173 @@
+/** Darstellung: Verlauf, Vergleich, Gesamtbild, Tabelle – als SVG/HTML-Text. */
+import { ANSCHLAEGE } from '../../src/angaben';
+import { lageText } from '../../src/auswertung';
+import { SCHEIBEN } from '../../src/scheiben';
+import { gesamt, median, type Serie } from './serien';
+
+const mm = (v: number) => String(Math.round(v));
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const datum = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const datumKurz = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+const uhr = (d: Date) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const lage = (l: [number, number] | null) => (l ? lageText({ x: l[0], y: l[1] }) : '–');
+const scheibenName = (id: string) => SCHEIBEN.find((s) => s.id === id)?.name ?? id.toUpperCase();
+const anschlagText = (a?: string) => ANSCHLAEGE.find((x) => x.wert === a)?.text;
+
+/** Nur Serien mit Fleck (ab 2 Treffern), zeitlich sortiert. */
+const mitFleck = (serien: readonly Serie[]) => serien.filter((s) => s.fleck !== null).sort((a, b) => +a.zeit - +b.zeit);
+
+const leerHinweis = (text: string) => `<p class="leerhinweis">${text}</p>`;
+
+// ---------- Verlauf ----------
+export function verlauf(el: HTMLElement, serien: readonly Serie[], gleichmaessig = false) {
+  const d = mitFleck(serien);
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  const W = Math.max(300, el.clientWidth || 760), H = W < 560 ? 280 : 340, L = 44, R = 12, O = 16, U = 40;
+  const t0 = +d[0].zeit, t1 = +d[d.length - 1].zeit;
+  // Position auf der x-Achse: nach Datum oder gleichmäßig (Serie für Serie)
+  const pos = (s: Serie) => (gleichmaessig ? d.indexOf(s) : +s.zeit);
+  const p0 = gleichmaessig ? 0 : t0, p1 = gleichmaessig ? d.length - 1 : t1;
+  const ymax = Math.max(25, Math.ceil(Math.max(...d.map((s) => s.fleck! * (1 + (s.unsicher ?? 0)))) / 25) * 25);
+  const X = (t: number) => L + (W - L - R) * (p1 === p0 ? 0.5 : (t - p0) / (p1 - p0));
+  const Y = (v: number) => O + (H - O - U) * (1 - v / ymax);
+  const schritt = ymax > 300 ? 100 : ymax > 150 ? 50 : 25;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fleck über die Zeit">`;
+  for (let v = 0; v <= ymax; v += schritt) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ECE7DD"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#5F594F">${v}</text>`;
+  }
+  svg += `<text x="12" y="${O + 4}" font-size="12" fill="#5F594F" transform="rotate(-90 12 ${O + 4})" text-anchor="end">Fleck in mm</text>`;
+  // Datumsbeschriftung: höchstens 4 (Handy) bzw. 8 Marken, gleiche Tage nur einmal
+  const marken = W < 560 ? 4 : 8;
+  let letzteX = -1e9;
+  d.forEach((s) => {
+    const x = X(pos(s));
+    if (x - letzteX >= (W - L - R) / marken) { svg += `<text x="${Math.min(Math.max(x, L + 16), W - R - 18)}" y="${H - 14}" text-anchor="middle" font-size="12" fill="#5F594F">${datumKurz(s.zeit)}</text>`; letzteX = x; }
+  });
+  if (d.length >= 3) {
+    const trend = d.map((s, i) => [X(pos(s)), Y(median(d.slice(Math.max(0, i - 2), i + 3).map((z) => z.fleck!)))]);
+    svg += `<polyline points="${trend.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#D8432B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  }
+  d.forEach((s) => {
+    const x = X(pos(s)), u = s.unsicher ?? 0;
+    svg += `<line x1="${x}" x2="${x}" y1="${Y(s.fleck! * (1 + u))}" y2="${Y(s.fleck! * (1 - u))}" stroke="#B9B2A6" stroke-width="2"/>`;
+    svg += `<circle cx="${x}" cy="${Y(s.fleck!)}" r="5.5" fill="#17181C"><title>${esc(`${datum(s.zeit)} ${uhr(s.zeit)}: Fleck ${mm(s.fleck!)} mm, ${s.anzahl} Treffer – ${s.datei}`)}</title></circle>`;
+  });
+  el.innerHTML = svg + '</svg>';
+}
+
+export function kennzahlen(el: HTMLElement, serien: readonly Serie[]) {
+  const d = mitFleck(serien);
+  const k = Math.min(5, Math.floor(d.length / 2));
+  const treffer = serien.reduce((a, s) => a + s.anzahl, 0);
+  el.innerHTML =
+    `<div><span class="etikett">Serien</span>${serien.length}</div>
+     <div><span class="etikett">Treffer</span>${treffer}</div>` +
+    (k >= 1
+      ? `<div><span class="etikett">Fleck anfangs</span>${mm(median(d.slice(0, k).map((s) => s.fleck!)))} mm</div>
+         <div><span class="etikett">Fleck zuletzt</span><span class="rot">${mm(median(d.slice(-k).map((s) => s.fleck!)))} mm</span></div>`
+      : '');
+}
+
+// ---------- Vergleich ----------
+export type Merkmal = 'munition' | 'waffe' | 'anschlag' | 'tagesform' | 'entfernung' | 'scheibe';
+const OHNE = 'ohne Angabe';
+function merkmalWert(s: Serie, m: Merkmal): string {
+  switch (m) {
+    case 'munition': return s.angaben?.munition ?? OHNE;
+    case 'waffe': return s.angaben?.waffe ?? OHNE;
+    case 'anschlag': return anschlagText(s.angaben?.anschlag) ?? OHNE;
+    case 'tagesform': return s.angaben?.tagesform ?? OHNE;
+    case 'entfernung': return s.entfernungM !== undefined ? `${s.entfernungM} m` : OHNE;
+    case 'scheibe': return scheibenName(s.scheibe);
+  }
+}
+
+export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Merkmal) {
+  const d = mitFleck(serien);
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  const gruppen = new Map<string, number[]>();
+  d.forEach((s) => { const w = merkmalWert(s, merkmal); gruppen.set(w, [...(gruppen.get(w) ?? []), s.fleck!]); });
+  const namen = [...gruppen.keys()].sort((a, b) => (a === OHNE ? 1 : b === OHNE ? -1 : gruppen.get(b)!.length - gruppen.get(a)!.length));
+  const W = Math.max(300, el.clientWidth || 760), schmal = W < 560, zeile = schmal ? 78 : 56, L = schmal ? 8 : 170, R = 44;
+  const H = namen.length * zeile + 36;
+  const xmax = Math.max(25, Math.ceil(Math.max(...d.map((s) => s.fleck!)) / 25) * 25);
+  const schritt = xmax > 300 ? 100 : xmax > 150 ? 50 : 25;
+  const X = (v: number) => L + (W - L - R) * v / xmax;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fleck nach ${merkmal}">`;
+  for (let v = 0; v <= xmax; v += schritt) svg += `<line x1="${X(v)}" x2="${X(v)}" y1="6" y2="${H - 28}" stroke="#ECE7DD"/><text x="${X(v)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#5F594F">${v}</text>`;
+  svg += `<text x="${W - 4}" y="${H - 10}" text-anchor="end" font-size="12" fill="#5F594F">mm</text>`;
+  namen.forEach((name, i) => {
+    const werte = gruppen.get(name)!, wenig = werte.length < 5, farbe = wenig ? '#B3402A' : '#5F594F';
+    const mitte = 10 + i * zeile + zeile / 2, y = schmal ? mitte + 6 : mitte;
+    const anzahl = `${werte.length} Serie${werte.length === 1 ? '' : 'n'}${wenig ? (schmal ? ' – zu wenig' : ' – zu wenig Daten') : ''}`;
+    if (schmal) svg += `<text x="0" y="${mitte - 20}" font-size="15" font-weight="600" fill="#17181C">${esc(name)}<tspan font-size="12" font-weight="400" fill="${farbe}"> · ${anzahl}</tspan></text>`;
+    else svg += `<text x="0" y="${y - 3}" font-size="15" font-weight="600" fill="#17181C">${esc(name.length > 20 ? name.slice(0, 19) + '…' : name)}</text><text x="0" y="${y + 15}" font-size="12" fill="${farbe}">${anzahl}</text>`;
+    werte.forEach((v, j) => (svg += `<circle cx="${X(v)}" cy="${y + ((j % 3) - 1) * 7}" r="5" fill="#17181C" fill-opacity="${wenig ? 0.35 : 0.7}"/>`));
+    const m = median(werte);
+    svg += `<line x1="${X(m)}" x2="${X(m)}" y1="${y - 17}" y2="${y + 17}" stroke="#D8432B" stroke-width="4" stroke-linecap="round"/>`;
+    svg += `<text x="${W - R + 8}" y="${y + 5}" font-size="14" font-weight="700" fill="#D8432B">${mm(m)}</text>`;
+  });
+  el.innerHTML = svg + '</svg>';
+}
+
+// ---------- Gesamtbild ----------
+export function gesamtbild(el: HTMLElement, werteEl: HTMLElement, serien: readonly Serie[]) {
+  const d = [...serien].sort((a, b) => +a.zeit - +b.zeit);
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien.'); werteEl.innerHTML = ''; return; }
+  const g = gesamt(d);
+  const ids = new Set(d.map((s) => s.scheibe));
+  const scheibe = ids.size === 1 ? SCHEIBEN.find((s) => s.id === [...ids][0]) : SCHEIBEN[0];
+  const radien = scheibe?.ringRadien ?? [];
+  const weitester = Math.max(...g.treffer.map(([x, y]) => Math.hypot(x, y)), 10);
+  const aussen = radien.length ? Math.max(radien[radien.length - 1], weitester * 1.05) : weitester * 1.15;
+  const S = 560, mitte = S / 2, mass = (S / 2 - 10) / aussen;
+  const P = ([x, y]: [number, number]) => [mitte + x * mass, mitte - y * mass];
+  let svg = `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Alle Treffer"><rect width="${S}" height="${S}" rx="14" fill="#F7F4EE"/>`;
+  // Schwarzer Spiegel: BDS 9 bis Ring 7 (r 100 mm), BDS 10 Ring 7 (r 100 mm)
+  [...radien].reverse().forEach((r) => {
+    const schwarz = scheibe?.id === 'bds-10' ? r === 100 : r <= 100;
+    svg += `<circle cx="${mitte}" cy="${mitte}" r="${r * mass}" fill="${schwarz ? '#2A2C33' : '#FFFFFF'}" stroke="${schwarz ? '#7D7A73' : '#C9C3B8'}" stroke-width="1.2"/>`;
+  });
+  if (!radien.length) svg += `<path d="M${mitte - 12} ${mitte}h24M${mitte} ${mitte - 12}v24" stroke="#B9B2A6" stroke-width="1.5"/>`;
+  d.forEach((s, i) => {
+    const deckung = 0.25 + 0.75 * i / Math.max(1, d.length - 1);
+    s.treffer.forEach((p) => { const [x, y] = P(p); svg += `<circle cx="${x}" cy="${y}" r="5" fill="#D8432B" fill-opacity="${deckung.toFixed(2)}" stroke="#fff" stroke-width="1"/>`; });
+  });
+  if (g.lage && g.fleck) {
+    const [cx, cy] = P(g.lage);
+    svg += `<circle cx="${cx}" cy="${cy}" r="${(g.fleck / 2) * mass}" fill="none" stroke="#F4EFE6" stroke-width="7"/>`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${(g.fleck / 2) * mass}" fill="none" stroke="#D8432B" stroke-width="3.5"/>`;
+    svg += `<path d="M${cx - 9} ${cy}h18M${cx} ${cy - 9}v18" stroke="#F4EFE6" stroke-width="3"/>`;
+  }
+  el.innerHTML = svg + '</svg>';
+  werteEl.innerHTML =
+    `<div><span class="etikett">Gemeinsamer Fleck</span><span class="rot">${g.fleck ? mm(g.fleck) + ' mm' : '–'}</span></div>
+     <div><span class="etikett">Lage</span>${lage(g.lage)}</div>
+     <div><span class="etikett">Treffer</span>${g.treffer.length}</div>` +
+    (ids.size > 1 ? `<div><span class="etikett">Hinweis</span><span class="klein">verschiedene Scheiben – Ringe der BDS Nr. 9</span></div>` : '');
+}
+
+// ---------- Tabelle und CSV ----------
+const SPALTEN: [string, (s: Serie) => string | number, boolean?][] = [
+  ['Datum', (s) => datum(s.zeit)], ['Uhrzeit', (s) => uhr(s.zeit)],
+  ['Treffer', (s) => s.anzahl, true], ['Fleck mm', (s) => (s.fleck !== null ? mm(s.fleck) : '–'), true],
+  ['Lage', (s) => lage(s.lage)], ['Entfernung', (s) => (s.entfernungM !== undefined ? `${s.entfernungM} m` : '–')],
+  ['Scheibe', (s) => scheibenName(s.scheibe)],
+  ['Waffe', (s) => s.angaben?.waffe ?? ''], ['Munition', (s) => s.angaben?.munition ?? ''],
+  ['Anschlag', (s) => anschlagText(s.angaben?.anschlag) ?? ''], ['Tagesform', (s) => s.angaben?.tagesform ?? ''],
+  ['Notiz', (s) => s.angaben?.notiz ?? ''], ['Datei', (s) => s.datei],
+];
+
+export function tabelle(el: HTMLElement, serien: readonly Serie[]) {
+  const d = [...serien].sort((a, b) => +b.zeit - +a.zeit);
+  el.innerHTML =
+    `<thead><tr>${SPALTEN.map(([t, , z]) => `<th${z ? ' class="zahl"' : ''}>${t}</th>`).join('')}</tr></thead><tbody>` +
+    d.map((s) => `<tr>${SPALTEN.map(([, f, z]) => `<td${z ? ' class="zahl"' : ''}>${esc(String(f(s)))}</td>`).join('')}</tr>`).join('') +
+    '</tbody>';
+}
+
+export function csv(serien: readonly Serie[]): string {
+  const d = [...serien].sort((a, b) => +a.zeit - +b.zeit);
+  const zeilen = [SPALTEN.map((s) => s[0]), ...d.map((s) => SPALTEN.map(([, f]) => String(f(s))))];
+  return '\ufeff' + zeilen.map((z) => z.map((w) => `"${w.replace(/"/g, '""')}"`).join(';')).join('\r\n');
+}
