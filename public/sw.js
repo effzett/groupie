@@ -2,7 +2,10 @@
 // Strategie „erst Speicher, dann still aktualisieren“ (stale-while-revalidate):
 // Die App startet sofort aus dem Speicher – auch bei fehlendem oder sehr schwachem Empfang –
 // und holt im Hintergrund die neueste Fassung für den nächsten Start.
-const CACHE = 'groupie-v2';
+// Pro Ordner (Scope) ein eigener Speicher, damit sich groupie/, groupie/test/ und groupie/test2/
+// auf derselben Website nicht gegenseitig die Offline-Dateien löschen.
+const PRAEFIX = 'groupie:' + self.registration.scope + ':';
+const CACHE = PRAEFIX + 'v3';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './wortmarke.svg', './favicon.svg', './icon-192.png'])).catch(() => {}));
@@ -11,7 +14,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PRAEFIX) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
