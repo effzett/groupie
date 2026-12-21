@@ -43,7 +43,7 @@ Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (M
 
 ## Offene Ideen (bewusst zurückgestellt)
 
-- Phase 3: automatische Kalibrierung (zwei konzentrische Kreise reichen für Perspektive) und Treffererkennung als
+- Phase 3 (weit nach hinten geschoben – Aufwand, Code-Umfang, Erfolg unsicher): automatische Kalibrierung (zwei konzentrische Kreise reichen für Perspektive) und Treffererkennung als
   Vorschlag – aufwendig, erst nach Rückmeldungen.
 - Separate Verlauf-App (Web), die geteilte Bilder einliest (QR mit ZXing-tauglichem Leser, nicht OpenCV).
 - Kalibrierhilfe Nr. 10 (Achslinie X–10) – verworfen als zu kompliziert.
