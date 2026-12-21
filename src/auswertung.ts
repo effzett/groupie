@@ -85,7 +85,7 @@ export interface Ergebnis {
 
 export function auswerten(trefferMm: Punkt[], scheibe: Scheibe, kaliberMm: number): Ergebnis {
   const n = trefferMm.length;
-  const r = scheibe.ringRadien.length ? ringe(trefferMm, scheibe.ringRadien, kaliberMm) : null;
+  const r = scheibe.ringRadien.length ? ringe(trefferMm, scheibe.ringRadien, kaliberMm, scheibe.ringWerte) : null;
   const s = n >= 2 ? sigma(trefferMm) : null;
   return {
     anzahl: n,

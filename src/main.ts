@@ -1,6 +1,6 @@
 import './style.css';
 import { APP_VERSION } from './version';
-import { SCHEIBEN, type Scheibe } from './scheiben';
+import { SCHEIBEN, type Scheibe, zonenWerte } from './scheiben';
 import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
   zuMm, zuPixel, type Kalibrierung,
@@ -59,7 +59,7 @@ $('version').textContent = `Version ${APP_VERSION}`;
 SCHEIBEN.forEach((s, i) => selScheibe.add(new Option(s.name, String(i))));
 KALIBER.forEach((k, i) => selKaliber.add(new Option(k.name, String(i))));
 
-selScheibe.onchange = () => { z.scheibe = SCHEIBEN[Number(selScheibe.value)]; neuKalibrieren(); };
+selScheibe.onchange = () => { z.scheibe = SCHEIBEN[Number(selScheibe.value)]; z.ringNr = z.scheibe.kalibrierRing; neuKalibrieren(); };
 // Bekannte Strecke (nur „Andere Scheibe“): darf jederzeit geändert werden, die Auswertung rechnet dann neu
 const streckeEingabe = $<HTMLInputElement>('streckeMm');
 streckeEingabe.oninput = () => {
@@ -186,7 +186,7 @@ window.addEventListener('error', () => meldung('Es ist ein Fehler aufgetreten. B
 // ---------- Anleitung ----------
 function anleitungZeigen() {
   const ringAuswahl = () =>
-    `<select id="ringnr">${z.scheibe.ringRadien.map((_, i) => 10 - i).map((n) => `<option ${n === z.ringNr ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    `<select id="ringnr">${zonenWerte(z.scheibe).map((n) => `<option ${n === z.ringNr ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const n = z.ringPunkte.length;
   const t: Record<Schritt, string> = {
     foto: 'Wähle oben die Scheibe und lade ein Foto. Fotografiere möglichst gerade von vorn.',
@@ -245,8 +245,9 @@ function aufScheibe() {
   if (!z.kal || !z.scheibe.ringRadien.length) return einpassen();
   const r = canvas.getBoundingClientRect();
   const { mitte } = mitteUndOben(z.kal);
-  const R = z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] * pixelProMm(z.kal);
-  z.ansicht.s = Math.min(r.width, r.height) / (2 * R * 1.08);
+  // ganze Scheibe zeigen; bei kleinen Wertungszonen (Speed-Scheibe) etwas Rand für Treffer außerhalb
+  const R = Math.max(z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] * 1.08, 150) * pixelProMm(z.kal);
+  z.ansicht.s = Math.min(r.width, r.height) / (2 * R);
   verankern(mitte, { x: r.width / 2, y: r.height / 2 });
 }
 /** Hält die Ansicht in vernünftigen Grenzen: nicht kleiner als halbe Einpassgröße, Bild bleibt sichtbar. */
@@ -434,8 +435,11 @@ async function ergebnisTeilen() {
   const e = auswerten(z.treffer.map((p) => zuMm(p, kal)), z.scheibe, z.kaliberMm);
   const { mitte, oben } = mitteUndOben(kal);
   const ppm = pixelProMm(kal);
-  const sichtMm = z.scheibe.ringRadien.length ? z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] * 1.06
-    : Math.max(80, ...z.treffer.map((p) => { const q = zuMm(p, kal); return Math.hypot(q.x, q.y) * 1.3; }));
+  // Ausschnitt: ganze Scheibe, aber mindestens so groß, dass alle Treffer drauf sind
+  const weitester = Math.max(0, ...z.treffer.map((p) => { const q = zuMm(p, kal); return Math.hypot(q.x, q.y); }));
+  const sichtMm = z.scheibe.ringRadien.length
+    ? Math.max(z.scheibe.ringRadien[z.scheibe.ringRadien.length - 1] * 1.06, weitester + z.kaliberMm * 1.5)
+    : Math.max(80, weitester * 1.3);
   const datum = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const kaliberName = KALIBER.find((k) => k.mm === z.kaliberMm)?.name ?? '';
   const zeilen = [
@@ -452,7 +456,7 @@ async function ergebnisTeilen() {
       anzahl: e.anzahl, qrInfo: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
       ...((): { daten: string; qr: string | null } => { const dat = ergebnisDaten({
         app: APP_VERSION, zeit: isoMitZone(new Date()),
-        scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien },
+        scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien, ...(z.scheibe.ringWerte ? { ringWerte: z.scheibe.ringWerte } : {}) },
         kaliberMm: z.kaliberMm,
         treffer: z.treffer.map((p) => zuMm(p, kal)),
         auswertung: {
@@ -521,7 +525,7 @@ function ergebnisZeigen() {
   $('anzahl').textContent = String(e.anzahl);
   $('fleck').textContent = e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : 'ab 2 Treffern';
   $('ringbox').hidden = e.ringSumme === null;
-  $('ringe').textContent = e.ringSumme !== null ? `${e.ringSumme} (${e.ringe!.join(' · ')})` : '–';
+  $('ringe').textContent = e.ringSumme !== null ? `${e.ringSumme} (${e.ringe!.map((w) => (w === 0 && z.scheibe.aussen) || w).join(' · ')})` : '–';
   $('lage').textContent = e.mittelpunkt ? lageText(e.mittelpunkt) : '–';
   let hinweis = '';
   if (e.anzahl < MIN_TREFFER_LAGE) hinweis = `Für eine Aussage zur Lage braucht es mindestens ${MIN_TREFFER_LAGE} Treffer.`;
@@ -557,7 +561,7 @@ function antippen(p: Punkt) {
       z.ringPunkte.push(p);
       if (z.ringPunkte.length === 4) {
         try {
-          z.kal = kalibrierungAusRing(z.ringPunkte, z.scheibe.ringRadien[10 - z.ringNr]);
+          z.kal = kalibrierungAusRing(z.ringPunkte, z.scheibe.ringRadien[Math.max(0, zonenWerte(z.scheibe).indexOf(z.ringNr))]);
           z.ringPunkte = [];
           z.schritt = 'treffer';
           aufrecht();

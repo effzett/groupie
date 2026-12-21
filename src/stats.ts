@@ -156,12 +156,12 @@ export function lageBewertung(
  * also [r10, r9, …, r1]. Ein Treffer zählt den höchsten Ring, den der Lochrand berührt
  * (Abstand − Kaliber/2 ≤ Ringradius).
  */
-export function ringe(punkte: readonly Punkt[], ringRadien: readonly number[], kaliberMm: number): number[] {
+export function ringe(punkte: readonly Punkt[], ringRadien: readonly number[], kaliberMm: number, ringWerte?: readonly number[]): number[] {
   const halb = kaliberMm / 2;
   return punkte.map((p) => {
     const innen = abstand(p) - halb;
     const i = ringRadien.findIndex((r) => innen <= r);
-    return i === -1 ? 0 : 10 - i;
+    return i === -1 ? 0 : ringWerte?.[i] ?? 10 - i;
   });
 }
 

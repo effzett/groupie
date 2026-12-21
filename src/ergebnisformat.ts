@@ -11,7 +11,7 @@ export interface ErgebnisV1 {
   version: 1;
   app: string; // App-Version, die das Bild erzeugt hat
   zeit: string; // ISO 8601 mit Zeitzone
-  scheibe: { id: string; name: string; ringRadienMm: number[] };
+  scheibe: { id: string; name: string; ringRadienMm: number[]; ringWerte?: number[] };
   kaliberMm: number;
   /** Treffer in mm relativ zur Scheibenmitte; x nach rechts, y nach oben (12 Uhr). 0,1 mm gerundet. */
   treffer: [number, number][];

@@ -30,7 +30,8 @@ AirDrop, Mail, „In Dateien sichern“ und die Fotos-App erhalten sie in der Re
 | `zeit` | Text | Zeitpunkt der Erzeugung, ISO 8601 mit Zeitzone, z. B. `2026-12-20T23:30:00+01:00` |
 | `scheibe.id` | Text | Kennung der Scheibe, z. B. `bds-9`, `frei` |
 | `scheibe.name` | Text | Anzeigename |
-| `scheibe.ringRadienMm` | Zahlen | Außenradien der Ringe 10, 9, …, 1 in mm; leer bei freier Scheibe |
+| `scheibe.ringRadienMm` | Zahlen | Außenradien der Wertungszonen von innen nach außen in mm; leer bei freier Scheibe |
+| `scheibe.ringWerte` | Zahlen, optional | Wert jeder Zone in derselben Reihenfolge (z. B. `[10, 7]` bei BDS Nr. 10); fehlt das Feld, gilt 10, 9, 8, … |
 | `kaliberMm` | Zahl | Geschossdurchmesser in mm (für die Ringwertung) |
 | `treffer` | Liste von `[x, y]` | Trefferpositionen in mm, auf 0,1 mm gerundet |
 | `auswertung.anzahl` | Zahl | Anzahl Treffer |
