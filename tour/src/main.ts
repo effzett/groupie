@@ -299,7 +299,24 @@ function bildZeigen(nr: number) {
   bildAktualisieren();
   const dlg = $<HTMLDialogElement>('bildDialog');
   if (!dlg.open) dlg.showModal();
+  zoomAusgleichen();
 }
+/**
+ * Hat man auf dem Handy mit zwei Fingern hineingezoomt, um einen Punkt zu treffen, soll das Bildfenster trotzdem
+ * in normaler Größe genau im sichtbaren Ausschnitt erscheinen. Der Zoom selbst bleibt – nach dem Schließen ist man
+ * wieder an derselben Stelle.
+ */
+function zoomAusgleichen() {
+  const dlg = $<HTMLDialogElement>('bildDialog'), vv = window.visualViewport;
+  if (!dlg.open) return;
+  const s = vv?.scale ?? 1;
+  if (!vv || Math.abs(s - 1) < 0.01) { dlg.style.cssText = ''; return; }
+  const b = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+  dlg.style.cssText = `left:${vv.offsetLeft}px;top:${vv.offsetTop}px;width:${vv.width * s}px;height:${vv.height * s}px;transform:scale(${1 / s})`;
+  void b; void h;
+}
+window.visualViewport?.addEventListener('resize', zoomAusgleichen);
+window.visualViewport?.addEventListener('scroll', zoomAusgleichen);
 function bildAktualisieren() {
   const s = gezeigt[bildIndex];
   if (bildUrl) URL.revokeObjectURL(bildUrl);
@@ -332,7 +349,7 @@ $('bildZurueck').addEventListener('click', () => blaettern(-1));
 $('bildWeiter').addEventListener('click', () => blaettern(1));
 $('bildDialog').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') blaettern(-1); if (e.key === 'ArrowRight') blaettern(1); });
 $('bildDialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) $<HTMLDialogElement>('bildDialog').close(); });
-$('bildDialog').addEventListener('close', () => { if (bildUrl) { URL.revokeObjectURL(bildUrl); bildUrl = null; } });
+$('bildDialog').addEventListener('close', () => { $('bildDialog').style.cssText = ''; if (bildUrl) { URL.revokeObjectURL(bildUrl); bildUrl = null; } });
 
 $('version').textContent = `Vorabversion ${TOUR_VERSION}`;
 $('fussVersion').textContent = `GroupieTour ${TOUR_VERSION}`;

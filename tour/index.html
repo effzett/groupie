@@ -156,15 +156,17 @@
     <footer class="fuss"><span id="fussVersion"></span> · nichts wird hochgeladen oder gespeichert</footer>
 
     <dialog class="bilddialog" id="bildDialog">
-      <div class="bildkopf">
-        <button class="knopf klein" id="bildZurueck" type="button" aria-label="vorige Serie">‹</button>
-        <span id="bildPos"></span>
-        <button class="knopf klein" id="bildWeiter" type="button" aria-label="nächste Serie">›</button>
-        <button class="knopf klein zu" id="bildZu" type="button">Schließen</button>
+      <div class="bildkarte">
+        <div class="bildkopf">
+          <button class="knopf klein" id="bildZurueck" type="button" aria-label="vorige Serie">‹</button>
+          <span id="bildPos"></span>
+          <button class="knopf klein" id="bildWeiter" type="button" aria-label="nächste Serie">›</button>
+          <button class="knopf klein zu" id="bildZu" type="button">Schließen</button>
+        </div>
+        <img id="bildAnzeige" alt="Ergebnisbild der Serie" />
+        <p class="bildfehlt" id="bildFehlt" hidden>Zu Beispieldaten gibt es kein Bild.</p>
+        <div id="bildInfo"></div>
       </div>
-      <img id="bildAnzeige" alt="Ergebnisbild der Serie" />
-      <p class="bildfehlt" id="bildFehlt" hidden>Zu Beispieldaten gibt es kein Bild.</p>
-      <div id="bildInfo"></div>
     </dialog>
 
     <div class="toast" id="toast" hidden></div>
