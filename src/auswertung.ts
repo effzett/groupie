@@ -1,4 +1,4 @@
-import { cep, lageBewertung, mittelpunkt, ringe, sigma, type Punkt } from './stats';
+import { ausdehnung, cep, extremeSpread, fleckUnsicherheit, lageBewertung, mittelpunkt, mittlererRadius, ringe, sigma, type Punkt } from './stats';
 import type { Scheibe } from './scheiben';
 import { abbilden, homographie, invertieren, type Matrix3 } from './geometrie';
 
@@ -104,4 +104,26 @@ export function lageText(p: Punkt): string {
     Math.abs(v) < 0.5 ? null : `${Math.round(Math.abs(v))} mm ${v > 0 ? plus : minus}`;
   const t = [teil(p.x, 'rechts', 'links'), teil(p.y, 'hoch', 'tief')].filter(Boolean);
   return t.length ? t.join(', ') : 'mittig';
+}
+
+/** Zusätzliche Kennzahlen für die Expertenansicht (alles aus den Treffern berechnet), ab 2 Treffern. */
+export interface Expertenwerte {
+  sigma: number;
+  unsicherheit: number;
+  mittlererRadius: number;
+  ausdehnung: number; // größter Abstand zweier Treffer (Mitte zu Mitte)
+  breite: number;
+  hoehe: number;
+}
+export function expertenwerte(trefferMm: Punkt[]): Expertenwerte | null {
+  if (trefferMm.length < 2) return null;
+  const a = ausdehnung(trefferMm);
+  return {
+    sigma: sigma(trefferMm),
+    unsicherheit: fleckUnsicherheit(trefferMm.length)!,
+    mittlererRadius: mittlererRadius(trefferMm),
+    ausdehnung: extremeSpread(trefferMm).laenge,
+    breite: a.breite,
+    hoehe: a.hoehe,
+  };
 }

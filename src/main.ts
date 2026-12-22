@@ -3,9 +3,10 @@ import { APP_VERSION } from './version';
 import { SCHEIBEN, type Scheibe, zonenWerte } from './scheiben';
 import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
-  zuMm, zuPixel, type Kalibrierung,
+  zuMm, zuPixel, type Kalibrierung, expertenwerte,
 } from './auswertung';
-import { MIN_TREFFER_LAGE, type Punkt, runderUmriss } from './stats';
+import { angabenLaden, angabenMerken, angabenText, bereinigen, leer, vorschlaege, vorschlagMerken, type Angaben } from './angaben';
+import { MIN_TREFFER_LAGE, type Punkt, runderUmriss, moa } from './stats';
 import { teilbildErzeugen, teilen } from './teilbild';
 import { ergebnisDaten, qrKurzform } from './ergebnisformat';
 
@@ -92,6 +93,61 @@ $<HTMLInputElement>('foto').onchange = (e) => {
 $('rueckgaengig').onclick = () => { z.treffer.pop(); aktualisieren(); };
 $('alleweg').onclick = () => { if (z.treffer.length && confirm('Alle Treffer löschen?')) { z.treffer = []; aktualisieren(); } };
 $('neukal').onclick = () => neuKalibrieren();
+// Expertenansicht: zusätzliche Kennzahlen und Erklärungen, Einstellung wird im Browser gemerkt
+const eaBox = $<HTMLInputElement>('ea');
+// Entfernung (nur Expertenansicht). Wird nicht gemerkt: Bei jedem Start steht 25 m da und muss bewusst bestätigt werden.
+const selEntf = $<HTMLSelectElement>('entfernung'), entfFrei = $<HTMLInputElement>('entfernungFrei');
+function entfernungM(): number | null {
+  if (selEntf.value !== 'andere') return Number(selEntf.value);
+  const v = Number(entfFrei.value.replace(',', '.'));
+  return v > 0 ? v : null;
+}
+selEntf.onchange = () => {
+  const frei = selEntf.value === 'andere';
+  entfFrei.hidden = !frei; $('entfernungEinheit').hidden = !frei;
+  if (frei) entfFrei.focus();
+  ergebnisZeigen();
+};
+entfFrei.oninput = () => ergebnisZeigen();
+// Angaben zur Serie (nur Expertenansicht): vorbelegt nur innerhalb einer Trainingseinheit
+let angaben: Angaben = angabenLaden();
+const dlg = $<HTMLDialogElement>('angabenDialog');
+function angabenAnzeigen() { $('angabenText').textContent = leer(angaben) ? 'Keine – antippen zum Eintragen' : angabenText(angaben); }
+function radioSetzen(name: string, wert?: string) {
+  document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((r) => (r.checked = r.value === (wert ?? '')));
+}
+const radioWert = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || undefined;
+$('angabenBox').onclick = () => {
+  angaben = angabenLaden(); // nach mehr als 6 Stunden wieder leer, auch wenn die App so lange offen war
+  const v = vorschlaege();
+  $('listeWaffe').innerHTML = v.waffe.map((x) => `<option value="${x.replace(/"/g, '&quot;')}">`).join('');
+  $('listeMuni').innerHTML = v.munition.map((x) => `<option value="${x.replace(/"/g, '&quot;')}">`).join('');
+  $<HTMLInputElement>('agWaffe').value = angaben.waffe ?? '';
+  $<HTMLInputElement>('agMuni').value = angaben.munition ?? '';
+  $<HTMLInputElement>('agNotiz').value = angaben.notiz ?? '';
+  radioSetzen('agAnschlag', angaben.anschlag); radioSetzen('agForm', angaben.tagesform);
+  dlg.showModal();
+};
+$('agLeeren').onclick = () => {
+  ['agWaffe', 'agMuni', 'agNotiz'].forEach((id) => ($<HTMLInputElement>(id).value = ''));
+  radioSetzen('agAnschlag'); radioSetzen('agForm');
+};
+dlg.addEventListener('close', () => {
+  if (dlg.returnValue !== 'ok') return;
+  angaben = bereinigen({
+    waffe: $<HTMLInputElement>('agWaffe').value, munition: $<HTMLInputElement>('agMuni').value, notiz: $<HTMLInputElement>('agNotiz').value,
+    anschlag: radioWert('agAnschlag') as Angaben['anschlag'], tagesform: radioWert('agForm') as Angaben['tagesform'],
+  });
+  angabenMerken(angaben); vorschlagMerken(angaben); angabenAnzeigen();
+});
+angabenAnzeigen();
+try { eaBox.checked = localStorage.getItem('groupie.experte') === '1'; } catch { /* kein Speicher */ }
+document.body.classList.toggle('ea', eaBox.checked);
+eaBox.onchange = () => {
+  document.body.classList.toggle('ea', eaBox.checked);
+  try { localStorage.setItem('groupie.experte', eaBox.checked ? '1' : '0'); } catch { /* egal */ }
+  ergebnisZeigen();
+};
 // Hinweis nur für iPhone/iPad im normalen Safari (nicht als Home-Bildschirm-App): dort löscht Safari Offline-Daten nach ca. 7 Nutzungstagen
 {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -448,6 +504,26 @@ async function ergebnisTeilen() {
     : Math.max(80, weitester * 1.3);
   const datum = new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   const kaliberName = KALIBER.find((k) => k.mm === z.kaliberMm)?.name ?? '';
+  // Expertenansicht: Entfernung, Kennzahlen und Unsicherheit kommen mit ins Bild und in die Daten
+  const ea = eaBox.checked;
+  const entf = ea ? entfernungM() : null;
+  const w = ea ? expertenwerte(z.treffer.map((p) => zuMm(p, kal))) : null;
+  const de = (x: number, k = 0) => x.toFixed(k).replace('.', ',');
+  const mitAngaben = ea && !leer(angaben);
+  if (mitAngaben) angabenMerken(angaben); // Trainingseinheit läuft noch
+  const experte = ea && w ? {
+    angaben: mitAngaben ? angabenText(angaben) : undefined,
+    unsicher: `± ${Math.round(w.unsicherheit * 100)} %  (bei ${e.anzahl} Treffern)`,
+    felder: [
+      ...(entf ? [{ etikett: 'Entfernung', wert: `${de(entf, entf % 1 ? 1 : 0)} m` }] : []),
+      ...(entf && e.fleckDurchmesser !== null ? [{ etikett: 'Fleck als Winkel', wert: `${de(e.fleckDurchmesser / entf, 1)} mrad · ${de(moa(e.fleckDurchmesser, entf * 1000), 1)} MOA` }] : []),
+      { etikett: 'Streuung σ', wert: `${de(w.sigma, w.sigma < 10 ? 1 : 0)} mm` },
+      { etikett: 'Mittl. Radius', wert: `${de(w.mittlererRadius, w.mittlererRadius < 10 ? 1 : 0)} mm` },
+      { etikett: 'Ausdehnung', wert: `${Math.round(w.ausdehnung)} mm` },
+      { etikett: 'Breite × Höhe', wert: `${Math.round(w.breite)} × ${Math.round(w.hoehe)} mm` },
+      ...(e.lage && e.anzahl >= MIN_TREFFER_LAGE ? [{ etikett: 'Lage zufällig?', wert: e.lage.p < 0.01 ? 'p < 0,01' : `p = ${de(e.lage.p, 2)}` }] : []),
+    ],
+  } : null;
   const zeilen = [
     { etikett: 'Treffer', wert: String(e.anzahl) },
     ...(e.ringSumme !== null ? [{ etikett: 'Ringe', wert: String(e.ringSumme) }] : []),
@@ -458,12 +534,14 @@ async function ergebnisTeilen() {
       bild: z.bild, mitte, winkel: -Math.PI / 2 - Math.atan2(oben.y, oben.x), radiusPx: sichtMm * ppm,
       overlay: (g, s) => overlayZeichnen(g, s),
       zeilen, fleck: e.fleckDurchmesser !== null ? `${Math.round(e.fleckDurchmesser)} mm` : '–',
-      titel: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
-      anzahl: e.anzahl, qrInfo: `${datum} · ${z.scheibe.name} · ${kaliberName}`,
+      titel: `${datum} · ${z.scheibe.name} · ${kaliberName}${entf ? ` · ${de(entf, entf % 1 ? 1 : 0)} m` : ''}`,
+      anzahl: e.anzahl, qrInfo: `${datum} · ${z.scheibe.name} · ${kaliberName}`, experte,
       ...((): { daten: string; qr: string | null } => { const dat = ergebnisDaten({
         app: APP_VERSION, zeit: isoMitZone(new Date()),
         scheibe: { id: z.scheibe.id, name: z.scheibe.name, ringRadienMm: z.scheibe.ringRadien, ...(z.scheibe.ringWerte ? { ringWerte: z.scheibe.ringWerte } : {}) },
         kaliberMm: z.kaliberMm,
+        ...(entf ? { entfernungM: entf } : {}),
+        ...(mitAngaben ? { angaben: bereinigen(angaben) } : {}),
         treffer: z.treffer.map((p) => zuMm(p, kal)),
         auswertung: {
           anzahl: e.anzahl,
@@ -537,7 +615,24 @@ function ergebnisZeigen() {
   if (e.anzahl < MIN_TREFFER_LAGE) hinweis = `Für eine Aussage zur Lage braucht es mindestens ${MIN_TREFFER_LAGE} Treffer.`;
   else if (e.lage && !e.lage.belastbar) hinweis = 'Die Abweichung der Lage kann bei dieser Streuung noch Zufall sein.';
   else if (e.lage) hinweis = `Die Gruppe liegt deutlich neben der Mitte (${lageText(e.lage.versatz)}). Das ist mehr, als der Zufall erklärt.`;
+  // Expertenansicht: p-Wert hinter dem Hinweis, Unsicherheit, weitere Kennzahlen
+  const de = (x: number, k = 0) => x.toFixed(k).replace('.', ',');
+  const ea = eaBox.checked;
+  if (ea && hinweis && e.lage && e.anzahl >= MIN_TREFFER_LAGE) {
+    const pText = e.lage.p < 0.01 ? 'p < 0,01' : `p = ${de(e.lage.p, 2)}`;
+    hinweis = hinweis.replace(/\.$/, '') + ` (${pText}).`;
+  }
   $('lagehinweis').textContent = hinweis;
+  const w = expertenwerte(z.treffer.map((p) => zuMm(p, z.kal!)));
+  $('unsicher').textContent = w ? `± ${Math.round(w.unsicherheit * 100)} % (bei ${e.anzahl} Treffern)` : '';
+  const entf = entfernungM();
+  $('eaEntf').textContent = entf ? `${de(entf, entf % 1 ? 1 : 0)} m` : '–';
+  $('eaWinkel').textContent = e.fleckDurchmesser !== null && entf
+    ? `${de(e.fleckDurchmesser / entf, 1)} mrad · ${de(moa(e.fleckDurchmesser, entf * 1000), 1)} MOA` : '–';
+  $('eaSigma').textContent = w ? `${de(w.sigma, w.sigma < 10 ? 1 : 0)} mm` : '–';
+  $('eaMr').textContent = w ? `${de(w.mittlererRadius, w.mittlererRadius < 10 ? 1 : 0)} mm` : '–';
+  $('eaEs').textContent = w ? `${Math.round(w.ausdehnung)} mm` : '–';
+  $('eaBh').textContent = w ? `${Math.round(w.breite)} × ${Math.round(w.hoehe)} mm` : '–';
 }
 
 function aktualisieren() {

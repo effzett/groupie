@@ -48,3 +48,38 @@ Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (M
 - Separate Verlauf-App (Web), die geteilte Bilder einliest (QR mit ZXing-tauglichem Leser, nicht OpenCV).
 - Kalibrierhilfe Nr. 10 (Achslinie X–10) – verworfen als zu kompliziert.
 - Doppelter Knopf „Ergebnis teilen“ – vorerst so lassen.
+
+## GroupieTour (Vorabversion, nur auf phase2)
+
+- Quellen in `tour/` (Vite-Root, nutzt den Kern aus `src/`), Bau: `npm run build:tour` → `dist-tour/`,
+  online unter `vfs93.de/groupie/tour/` (Inhalt von `dist-tour/` inkl. `.htaccess` hochladen).
+- Kann: Ordner/Bilder laden (auch Ziehen), PNG-Datenblock oder QR-Code lesen (GR1 und GR2, zxing-wasm, WASM liegt bei),
+  Doppelte erkennen, Einlesebericht, Filter (Entfernung inkl. „ohne Entfernung/V1“, Zeitraum, Scheibe, Mindesttreffer),
+  Verlauf (nach Datum oder Serie für Serie), Vergleich, Gesamtbild, Tabelle, Drucken/PDF, CSV. „Als Bild“ fehlt noch.
+- Getestet mit den echten WhatsApp-/Mail-Bildern: alle QR-Codes gelesen, Werte wie in Groupie.
+
+- Version von GroupieTour: `tour/src/version.ts` (wird oben und im Fuß angezeigt). Groupies Service Worker fängt den
+  Unterordner `tour/` nicht ab (nötig, sobald Groupie selbst unter `groupie/` läuft und Tour unter `groupie/tour/`).
+- Geplant: Umschaltknopf Groupie ⇄ GroupieTour in beiden Apps (relativer Link `tour/` bzw. `../`), beim Zusammenführen.
+
+## Geplante Ordnerstruktur auf dem Server (Vorschlag Frank, 22.12.2026)
+
+```
+groupie/            Infoseite (Anleitung, Video) mit Knöpfen zu beiden Apps
+groupie/groupie/    aktive Groupie-Version
+groupie/tour/       aktive GroupieTour-Version
+groupie/test/       Groupie Test 1      groupie/tourtest/   GroupieTour Test 1
+groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
+```
+- Jede App in einem eigenen Geschwisterordner → Service-Worker-Bereiche überschneiden sich nicht.
+- Umschaltknopf zeigt auf den Partnerordner (`../tour/` ⇄ `../groupie/`, `../tourtest2/` ⇄ `../test2/` …);
+  das Ziel wird beim Bauen festgelegt (eine Einstellung je Paar), nicht im Code fest verdrahtet.
+- Achtung: localStorage gilt für die ganze Domain, nicht pro Ordner – Einstellungen (Expertenansicht, Angaben)
+  teilen sich alle Groupie-Versionen. Bei Bedarf Schlüssel mit Ordnerpräfix versehen.
+- Beim Umzug von test/ nach groupie/groupie/ müssen Mitglieder das Home-Bildschirm-Symbol neu anlegen.
+- Ablauf ab dann: Produktion in groupie/groupie/ und groupie/tour/ bleibt ungestört; neue Versionen in test/+tourtest/
+  bzw. test2/+tourtest2/ testen, danach in die Produktion übernehmen.
+- Beim ersten Wiederverwenden von test/: Mitglieder haben noch Home-Bildschirm-Symbole auf test/. Deshalb test/ nach dem
+  Umzug einige Wochen nur als Hinweisseite („Groupie ist umgezogen → groupie/groupie/“) betreiben, erst dann neu belegen.
+- Rollen danach: test2/+tourtest2/ = Entwicklerversion (nur Frank, nie öffentlich, sofort weiter nutzbar);
+  test/+tourtest/ = Vorabtest für Mitglieder, erst nach der Übergangszeit mit Hinweisseite wieder belegen.

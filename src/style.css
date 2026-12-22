@@ -15,6 +15,7 @@ body { margin: 0 auto; max-width: 1100px; padding: 12px 14px 24px; }
 .motto { color: var(--grau); font-size: 14px; }
 .leiste, .werkzeuge { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
 .leiste label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+#entfernungFrei { width: 5em; font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 8px; border: 1px solid #B9B2A6; background: #fff; }
 #streckeMm { width: 5.5em; font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 8px; border: 1px solid #B9B2A6; background: #fff; color: var(--anthrazit); }
 select, input[type=number] { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linie); background: #fff; color: inherit; min-height: 44px; }
 input[type=number] { width: 7em; }
@@ -38,6 +39,32 @@ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 12px 0; }
 .zahlen div { display: flex; flex-direction: column; gap: 2px; font-size: 20px; font-weight: 700; }
 .lagehinweis { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--creme); font-size: 15px; line-height: 1.45; }
+body:not(.ea) .nurEA { display: none !important; }
+.unsicher { font-size: 14px; font-weight: 700; color: var(--grau, #5F594F); }
+.angabenbox { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border: none; border-radius: 10px; background: var(--creme); font: inherit; font-size: 15px; text-align: left; color: var(--anthrazit); cursor: pointer; }
+.angabenbox > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.angabenbox .aendern { color: var(--rot); font-weight: 700; white-space: nowrap; }
+.dialog { border: none; border-radius: 16px; padding: 20px; width: min(440px, calc(100vw - 24px)); box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+.dialog::backdrop { background: rgba(23,24,28,.55); }
+.dialog h3 { margin: 0 0 14px; font-size: 20px; }
+.dialog .feld { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.dialog .feld input { font: inherit; font-size: 16px; font-weight: 400; padding: 9px 10px; border: 1px solid #B9B2A6; border-radius: 8px; }
+.wahl { border: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.wahl legend { font-size: 14px; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.wahl input { position: absolute; opacity: 0; pointer-events: none; }
+.wahl span { display: inline-block; padding: 7px 13px; border: 1px solid #B9B2A6; border-radius: 999px; font-size: 15px; cursor: pointer; }
+.wahl input:checked + span { background: var(--anthrazit); color: var(--creme); border-color: var(--anthrazit); }
+.dialoghinweis { font-size: 13px; color: var(--grau); margin: 4px 0 14px; }
+.dialogknoepfe { display: flex; justify-content: space-between; gap: 10px; }
+.experte { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linie); }
+.experte h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; border-left: 5px solid var(--rot); padding-left: 8px; }
+.eagrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.eagrid div { display: flex; flex-direction: column; gap: 2px; font-size: 17px; font-weight: 700; }
+.easchalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--linie); font-size: 15px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.easchalter input { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; background: #C9C3B8; position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+.easchalter input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .15s; }
+.easchalter input:checked { background: var(--rot); }
+.easchalter input:checked::after { left: 23px; }
 .info { margin-top: 12px; font-size: 15px; line-height: 1.55; }
 .info summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .fuss { margin-top: 18px; font-size: 13px; color: var(--grau); }

@@ -9,7 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:tour": "vite --config vite.tour.config.ts",
+    "build:tour": "tsc --noEmit && vite build --config vite.tour.config.ts",
+    "preview:tour": "vite preview --config vite.tour.config.ts"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
@@ -17,6 +20,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "zxing-wasm": "^3.1.9"
   }
 }

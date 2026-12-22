@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#17181C" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>GroupieTour – Eine Reise durch deine Groupie-Ergebnisse</title>
+  </head>
+  <body>
+    <header class="kopf">
+      <img class="wortmarke" src="./wortmarke.svg" alt="GroupieTour" />
+      <span class="motto">Eine Reise durch deine Groupie-Ergebnisse.</span>
+      <span class="version" id="version">Vorabversion</span>
+    </header>
+
+    <section class="leiste">
+      <label class="knopf haupt" id="ordnerKnopf">Ordner laden<input id="ordner" type="file" webkitdirectory multiple hidden /></label>
+      <label class="knopf">Bilder laden<input id="bilder" type="file" accept="image/*" multiple hidden /></label>
+      <button class="knopf" id="neu" type="button">Neu einlesen</button>
+      <button class="knopf" id="leeren" type="button" hidden>Alles leeren</button>
+      <span class="status" id="status"></span>
+    </section>
+    <p class="fortschritt" id="fortschritt" hidden></p>
+
+    <details class="bericht" id="bericht" hidden>
+      <summary id="berichtKurz"></summary>
+      <table id="berichtTabelle"></table>
+    </details>
+
+    <details class="hilfe">
+      <summary>So geht's</summary>
+      <div class="hilfetext">
+        <p><b>Bilder laden.</b> GroupieTour liest die Ergebnisbilder, die Groupie beim Teilen erzeugt – aus dem QR-Code oder,
+          bei unveränderten PNG-Bildern, aus den Daten im Bild. Am Computer einen ganzen Ordner wählen (Unterordner werden
+          mitgelesen) oder Bilder auf die Seite ziehen; auf dem Handy „Bilder laden“. Bei „Ordner laden“ den Ordner im
+          Auswahlfenster nur anklicken, nicht hineingehen; bei „Bilder laden“ die Bilder selbst markieren (am Mac ⌘A für alle).
+          Safari nennt den Knopf „Hochladen“ – es wird trotzdem nichts ins Internet geschickt. Doppelte Bilder werden erkannt.
+          Was nicht gelesen werden konnte, steht im Einlesebericht.</p>
+        <p><b>Fleck</b> ist der Durchmesser des Kreises, in dem die Hälfte der Schüsse liegt – je kleiner, desto besser.
+          Der graue Balken an jedem Punkt zeigt, wie genau sich der Fleck aus wenigen Schüssen bestimmen lässt: Bei 5 Schuss
+          schwankt er schon von allein um etwa ±25&nbsp;%.</p>
+        <p><b>Lage</b> ist, wie weit der Mittelpunkt der Gruppe von der Scheibenmitte entfernt liegt – getrennt nach Seite und Höhe.
+          Über viele Serien gemittelt zeigt sie, ob das Visier passt. <b class="rotschrift">Rot</b> wird eine Zahl nur, wenn die
+          Abweichung sicher (mehr als doppelt so groß wie ihre Unsicherheit) und relevant ist (mind. 5&nbsp;mm und 10&nbsp;% des Flecks).</p>
+        <p><b>Visier verstellt?</b> In Groupie (Expertenansicht, „Angaben zur Serie“) bei der ersten Serie danach eine Notiz mit dem
+          Wort „Visier“ eintragen, z.&nbsp;B. „Visier 2 links“. In GroupieTour erscheint sie als gestrichelte Linie; antippen zeigt nur
+          noch die Serien ab dieser Verstellung.</p>
+        <p><b>Vergleichen</b> geht nach Munition, Waffe, Anschlag, Tagesform, Entfernung oder Scheibe – sofern die Angaben in
+          Groupie eingetragen wurden. Bei wenigen Serien sind Unterschiede meist Zufall.</p>
+        <p><b>Antippen</b> eines Punkts oder einer Tabellenzeile zeigt das Originalbild der Serie. <b>Sichern</b> als Bild, PDF
+          oder Tabelle (CSV) – immer das, was die Filter gerade zeigen.</p>
+        <p><b>Datenschutz:</b> Alles passiert auf deinem Gerät. Nichts wird hochgeladen, nichts im Browser gespeichert.</p>
+      </div>
+    </details>
+
+    <section class="leer" id="leer">
+      <h2>Lade deine geteilten Groupie-Bilder</h2>
+      <p>Wähle mit „Ordner laden“ einen Ordner (im Auswahlfenster nur anklicken, Unterordner werden mitgelesen) oder mit
+        „Bilder laden“ einzelne Bilder. Am Computer kannst du sie auch einfach
+        auf diese Seite ziehen. GroupieTour liest die Treffer aus dem QR-Code oder aus den Daten im PNG.
+        Doppelte Bilder – etwa per WhatsApp <i>und</i> Mail – werden erkannt und nur einmal gezählt.</p>
+      <p>Alles bleibt auf deinem Gerät: Nichts wird hochgeladen und nichts im Browser gespeichert.
+        Deine Bilder sind das Archiv – einfach wieder laden.</p>
+      <button class="knopf" id="beispiel" type="button">Erst mal mit Beispieldaten ansehen</button>
+    </section>
+
+    <section class="filter" id="filter" hidden>
+      <label>Entfernung <select id="entfernung"></select></label>
+      <label class="haken" id="ohneEntfernungBox"><input type="checkbox" id="ohneEntfernung" checked />
+        <span>auch Serien ohne Entfernung (<span id="ohneEntfernungZahl">0</span>, z. B. aus Groupie V1)</span></label>
+      <label>von <input type="date" id="von" /></label>
+      <label>bis <input type="date" id="bis" /></label>
+      <label id="scheibeBox">Scheibe <select id="scheibe"></select></label>
+      <label>mind. <select id="minTreffer"><option value="2">2</option><option value="5">5</option><option value="10">10</option></select> Treffer</label>
+      <button class="knopf klein" id="filterZurueck" type="button">Filter zurücksetzen</button>
+      <span class="chip" id="visierChip" hidden><span id="visierText"></span><button type="button" id="visierWeg" aria-label="Filter aufheben">×</button></span>
+      <span class="gezeigt" id="anzahlGezeigt"></span>
+    </section>
+
+    <div id="inhalt" hidden>
+      <p class="beispielhinweis" id="beispielHinweis" hidden><b>Beispieldaten:</b> erfundene Serien zum Ausprobieren.
+        Lade deine eigenen Bilder, dann verschwinden sie. <a href="#" id="beispielWeg">Beispiel schließen</a></p>
+      <p class="mischhinweis" id="mischHinweis" hidden>Achtung: Serien verschiedener Entfernungen gemischt – die Fleckgrößen in mm sind dann nicht vergleichbar.</p>
+
+      <nav class="reiter" role="tablist">
+        <button role="tab" data-ansicht="verlauf" aria-selected="true">Verlauf</button>
+        <button role="tab" data-ansicht="vergleich" aria-selected="false">Vergleich</button>
+        <button role="tab" data-ansicht="gesamt" aria-selected="false">Gesamtbild</button>
+        <button role="tab" data-ansicht="serien" aria-selected="false">Serien</button>
+      </nav>
+
+      <main>
+        <section class="ansicht" id="verlauf">
+          <div class="karte">
+            <div class="kartenkopf"><h2 id="verlaufTitel">Dein Fleck über die Zeit</h2>
+              <div class="wahlen"><label>Zeige <select id="groesse"><option value="fleck">Fleck</option><option value="lage">Lage (Visier)</option></select></label>
+              <label>Abstand <select id="achse"><option value="datum">nach Datum</option><option value="serie">Serie für Serie</option></select></label></div></div>
+            <div class="diagramm" id="verlaufDiagramm"></div>
+            <p class="legende" id="legendeFleck"><span class="pkt"></span> eine Serie (antippen zeigt das Bild) &nbsp; <span class="strich"></span> statistische Unsicherheit &nbsp; <span class="trend"></span> Trend (gleitender Median)</p>
+            <p class="legende" id="legendeLage" hidden><span class="pkt"></span> Mittelpunkt einer Serie (± Unsicherheit) &nbsp; <span class="trend grau"></span> Mittel über alle Serien.
+              <b class="rotschrift">Rot</b> wird es nur, wenn die Abweichung sicher (mehr als doppelt so groß wie ihre Unsicherheit) und
+              relevant ist (mindestens 5&nbsp;mm und 10&nbsp;% des Flecks). Gemessen wird ab Scheibenmitte – wer bewusst tiefer hält, hat
+              einen gewollten Versatz. Nach dem Verstellen des Visiers mit „von“ ab diesem Tag filtern; eine Notiz mit „Visier“
+              (z.&nbsp;B. „Visier 2 rechts“) erscheint als gestrichelte Linie – antippen zeigt nur noch die Serien ab dieser Verstellung.</p>
+          </div>
+          <div class="kennzahlen" id="kennzahlen"></div>
+        </section>
+
+        <section class="ansicht" id="vergleich" hidden>
+          <div class="karte">
+            <div class="kartenkopf"><h2>Vergleichen</h2>
+            <div class="wahlen"><label>Zeige <select id="vergleichGroesse"><option value="fleck">Fleck</option><option value="lage">Lage (Visier)</option></select></label>
+            <label>nach <select id="merkmal">
+              <option value="munition">Munition</option><option value="waffe">Waffe</option>
+              <option value="anschlag">Anschlag</option><option value="tagesform">Tagesform</option>
+              <option value="entfernung">Entfernung</option><option value="scheibe">Scheibe</option></select></label></div></div>
+            <div class="diagramm" id="vergleichDiagramm"></div>
+            <p class="legende" id="vergleichLegende" hidden>Lage je Gruppe: jeder Punkt ist der Mittelpunkt einer Serie, der Strich das
+              Mittel der Gruppe (Zahl darüber in mm). <b class="rotschrift">Rot</b> nur, wenn die Abweichung sicher und relevant ist – wie im Verlauf.
+              So sieht man, ob eine Munition woanders trifft als die andere.</p>
+            <p class="hinweis" id="vergleichHinweis">Jeder Punkt ist eine Serie, der rote Strich der Median. Unterschiede unter etwa 20&nbsp;% sind bei wenigen Serien
+              meist Zufall – erst bei rund 10 Serien je Gruppe wird es aussagekräftig. Waffe, Munition, Anschlag und Tagesform
+              gibt es nur bei Bildern aus der Expertenansicht. Tagesform am besten <i>vor</i> der Serie eintragen.</p>
+          </div>
+        </section>
+
+        <section class="ansicht" id="gesamt" hidden>
+          <div class="karte">
+            <h2>Alle Treffer auf einer Scheibe</h2>
+            <div class="diagramm scheibe" id="gesamtDiagramm"></div>
+            <div class="kennzahlen innen" id="gesamtWerte"></div>
+            <p class="legende">Ältere Serien blass, neuere kräftig. Der rote Kreis ist der gemeinsame Fleck, das Kreuz die mittlere Lage.</p>
+          </div>
+        </section>
+
+        <section class="ansicht" id="serien" hidden>
+          <div class="karte tabelle"><table id="tabelle"></table></div>
+        </section>
+      </main>
+
+      <section class="sichern">
+        <span class="etikett">Auswertung sichern</span>
+        <div class="knoepfe">
+          <button class="knopf" id="alsBild" type="button">Als Bild</button>
+          <button class="knopf" id="drucken" type="button">Drucken / PDF</button>
+          <button class="knopf" id="csv" type="button">Tabelle (CSV)</button>
+        </div>
+        <p class="hinweis">Gesichert wird, was die Filter gerade zeigen. „Als Bild“ speichert die gerade gewählte Ansicht (auf dem Handy über „Teilen“).</p>
+      </section>
+    </div>
+
+    <footer class="fuss"><span id="fussVersion"></span> · nichts wird hochgeladen oder gespeichert</footer>
+
+    <dialog class="bilddialog" id="bildDialog">
+      <div class="bildkarte">
+        <div class="bildkopf">
+          <button class="knopf klein" id="bildZurueck" type="button" aria-label="vorige Serie">‹</button>
+          <span id="bildPos"></span>
+          <button class="knopf klein" id="bildWeiter" type="button" aria-label="nächste Serie">›</button>
+          <button class="knopf klein zu" id="bildZu" type="button">Schließen</button>
+        </div>
+        <img id="bildAnzeige" alt="Ergebnisbild der Serie" />
+        <p class="bildfehlt" id="bildFehlt" hidden>Zu Beispieldaten gibt es kein Bild.</p>
+        <div id="bildInfo"></div>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" hidden></div>
+    <div class="ablegen">Bilder oder Ordner hier ablegen</div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

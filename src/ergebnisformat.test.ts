@@ -50,4 +50,20 @@ describe('QR-Kurzform', () => {
     expect(qrLesen(k120)!.treffer[119]).toEqual([11.9, -119]);
     expect(qrKurzform(n(121))).toBeNull();
   });
+  it('GR2 mit Entfernung, GR1 ohne', () => {
+    const mit = { ...d, entfernungM: 25 };
+    const k = qrKurzform(mit)!;
+    expect(k.startsWith('GR2/BDS-9/90/2612202330/E25/')).toBe(true);
+    expect(k).toMatch(/^[0-9A-Z $%*+\-./:]+$/);
+    const z = qrLesen(k)!;
+    expect(z.entfernungM).toBe(25);
+    expect(z.treffer).toEqual(qrLesen(qrKurzform(d)!)!.treffer);
+    expect(qrKurzform(d)!.startsWith('GR1/')).toBe(true);
+    expect(qrLesen(qrKurzform(d)!)!.entfernungM).toBeUndefined();
+  });
+  it('unbekannte Zusatzangaben werden ignoriert', () => {
+    const z = qrLesen('GR2/BDS-9/90/2612202330/E50+X7/2BX2DR')!;
+    expect(z.entfernungM).toBe(50);
+    expect(z.treffer).toHaveLength(1);
+  });
 });
