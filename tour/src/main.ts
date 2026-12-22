@@ -22,31 +22,41 @@ async function einlesen(dateien: File[]) {
   if (liest) return;
   const bilder = dateien.filter(istBild);
   const uebersprungen = dateien.length - bilder.length;
-  if (!bilder.length) { meldung(uebersprungen ? 'In der Auswahl sind keine Bilder.' : 'Keine Dateien gewählt.'); return; }
+  if (!bilder.length) {
+    meldung(!dateien.length ? 'Keine Dateien erhalten.'
+      : `${dateien.length} Datei${dateien.length === 1 ? '' : 'en'} erhalten, aber keine Bilder` + (dateien.some((f) => /\.zip$/i.test(f.name)) ? ' (Safari hat den Ordner als ZIP geschickt – bitte „Ordner laden“ benutzen).' : '.'));
+    return;
+  }
   if (beispiel) { serien = []; befunde = []; beispiel = false; }
   liest = true; knoepfeSperren(true);
   const bekannt = new Set(serien.map(schluessel));
   const fortschritt = $('fortschritt');
   fortschritt.hidden = false;
-  for (let i = 0; i < bilder.length; i++) {
-    fortschritt.textContent = `Lese Bild ${i + 1} von ${bilder.length} …`;
-    const b = await dateiLesen(bilder[i]);
-    if (b.serie) {
-      const k = schluessel(b.serie);
-      if (bekannt.has(k)) {
-        const erst = serien.find((s) => schluessel(s) === k);
-        befunde.push({ datei: b.datei, status: 'doppelt', text: `gleiche Serie wie ${erst?.datei ?? 'eine andere Datei'}` });
-        continue;
+  fortschritt.textContent = `${bilder.length} Bilder erhalten – lese …`;
+  let neu = 0;
+  try {
+    for (let i = 0; i < bilder.length; i++) {
+      fortschritt.textContent = `Lese Bild ${i + 1} von ${bilder.length} …`;
+      const b = await dateiLesen(bilder[i]);
+      if (b.serie) {
+        const k = schluessel(b.serie);
+        if (bekannt.has(k)) {
+          const erst = serien.find((s) => schluessel(s) === k);
+          befunde.push({ datei: b.datei, status: 'doppelt', text: `gleiche Serie wie ${erst?.datei ?? 'eine andere Datei'}` });
+          continue;
+        }
+        bekannt.add(k); b.serie.nr = serien.length; serien.push(b.serie); neu++;
       }
-      bekannt.add(k); b.serie.nr = serien.length; serien.push(b.serie);
+      befunde.push(b);
     }
-    befunde.push(b);
+  } catch (e) {
+    meldung('Fehler beim Einlesen: ' + (e instanceof Error ? e.message : String(e)));
+  } finally {
+    fortschritt.hidden = true;
+    liest = false; knoepfeSperren(false);
   }
-  fortschritt.hidden = true;
-  liest = false; knoepfeSperren(false);
   filterVorschlagen();
   alles();
-  const neu = befunde.slice(-bilder.length).filter((b) => b.serie).length;
   meldung(`${neu} Serie${neu === 1 ? '' : 'n'} eingelesen.` + (uebersprungen ? ` ${uebersprungen} andere Dateien übersprungen.` : ''));
 }
 
@@ -166,6 +176,10 @@ function meldung(text: string) {
   clearTimeout((meldung as unknown as { uhr: number }).uhr);
   (meldung as unknown as { uhr: number }).uhr = window.setTimeout(() => (t.hidden = true), 4000);
 }
+
+// Unerwartete Fehler sichtbar machen statt stumm hängen zu bleiben
+addEventListener('error', (e) => meldung('Fehler: ' + (e.message || 'unbekannt')));
+addEventListener('unhandledrejection', (e) => meldung('Fehler: ' + ((e.reason as Error)?.message ?? String(e.reason))));
 
 // ---------- Ereignisse ----------
 function dateiwahl(id: string) {

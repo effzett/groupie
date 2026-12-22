@@ -34,7 +34,16 @@ async function bildDaten(f: File): Promise<ImageData> {
   return ctx.getImageData(0, 0, w, h);
 }
 
-export async function dateiLesen(f: File): Promise<Befund> {
+/** Höchstens so lange je Bild warten – danach als Fehler melden statt hängen zu bleiben. */
+const ZEITLIMIT_MS = 20000;
+export function dateiLesen(f: File): Promise<Befund> {
+  return Promise.race([
+    lesen(f),
+    new Promise<Befund>((ok) => setTimeout(() => ok({ datei: dateiname(f), status: 'fehler', text: `keine Antwort nach ${ZEITLIMIT_MS / 1000} s (QR-Leser nicht geladen?)` }), ZEITLIMIT_MS)),
+  ]);
+}
+
+async function lesen(f: File): Promise<Befund> {
   const datei = dateiname(f);
   try {
     const kopf = new Uint8Array(await f.slice(0, 8).arrayBuffer());
