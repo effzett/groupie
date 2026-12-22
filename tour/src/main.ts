@@ -126,6 +126,7 @@ function alles() {
   const d = filtern(serien, f);
   $('status').textContent = beispiel ? 'Beispieldaten: 20 erfundene Serien' : `${serien.length} Serie${serien.length === 1 ? '' : 'n'} geladen`;
   $('anzahlGezeigt').textContent = d.length === serien.length ? `alle ${d.length} Serien` : `${d.length} von ${serien.length} Serien`;
+  if (f.von && f.bis && f.von > f.bis) $('anzahlGezeigt').textContent = '„von“ liegt nach „bis“ – keine Serien';
   $('visierChip').hidden = !abVisier;
   if (abVisier) $('visierText').textContent = `ab Visierverstellung ${abVisier.zeit.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${abVisier.zeit.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} („${abVisier.angaben?.notiz ?? ''}“)`;
   $('mischHinweis').hidden = !(f.entfernung === 'alle' && new Set(d.map((s) => s.entfernungM ?? -1)).size > 1);
@@ -193,6 +194,12 @@ $('leeren').addEventListener('click', () => { leeren(); meldung('Alles geleert.'
 $('beispiel').addEventListener('click', beispielZeigen);
 $('beispielWeg').addEventListener('click', (e) => { e.preventDefault(); leeren(); });
 
+/** Zweistellig eingetippte Jahre (Safari übernimmt „26“ als Jahr 0026) zu 20xx ergänzen. */
+function jahrErgaenzen(inp: HTMLInputElement) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(inp.value);
+  if (m && Number(m[1]) < 100) inp.value = `${2000 + Number(m[1])}-${m[2]}-${m[3]}`;
+}
+for (const id of ['von', 'bis']) $(id).addEventListener('change', () => jahrErgaenzen($<HTMLInputElement>(id)));
 for (const id of ['entfernung', 'von', 'bis', 'scheibe', 'minTreffer', 'ohneEntfernung']) $(id).addEventListener('change', alles);
 $('filterZurueck').addEventListener('click', () => {
   abVisier = null;

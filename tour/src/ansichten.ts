@@ -21,7 +21,7 @@ const leerHinweis = (text: string) => `<p class="leerhinweis">${text}</p>`;
 // ---------- Verlauf ----------
 export function verlauf(el: HTMLElement, serien: readonly Serie[], gleichmaessig = false) {
   const d = mitFleck(serien);
-  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien für diese Filter (Zeitraum, Entfernung, Mindesttreffer).'); return; }
   const W = Math.max(300, el.clientWidth || 760), H = W < 560 ? 280 : 340, L = 44, R = 12, O = 16, U = 40;
   const t0 = +d[0].zeit, t1 = +d[d.length - 1].zeit;
   // Position auf der x-Achse: nach Datum oder gleichmäßig (Serie für Serie)
@@ -87,7 +87,7 @@ function visierMarken(d: readonly Serie[], x: (s: Serie) => number, oben: number
 /** Zwei übereinanderliegende Diagramme: Seite (− links / + rechts) und Höhe (− tief / + hoch), je Serie mit ±σ/√n. */
 export function lageVerlauf(el: HTMLElement, serien: readonly Serie[], gleichmaessig = false) {
   const d = mitFleck(serien);
-  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien für diese Filter (Zeitraum, Entfernung, Mindesttreffer).'); return; }
   const W = Math.max(300, el.clientWidth || 760), L = 44, R = 12, feld = W < 560 ? 130 : 150, luecke = 34, O = 22, U = 40;
   const H = O + feld + luecke + feld + U;
   const t0 = +d[0].zeit, t1 = +d[d.length - 1].zeit;
@@ -167,7 +167,7 @@ function merkmalWert(s: Serie, m: Merkmal): string {
 
 export function vergleich(el: HTMLElement, serien: readonly Serie[], merkmal: Merkmal) {
   const d = mitFleck(serien);
-  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien für diese Filter (Zeitraum, Entfernung, Mindesttreffer).'); return; }
   // Gleiche Angabe zusammenfassen, auch wenn sie einmal aus dem QR-Code (GROSS, ohne Sonderzeichen)
   // und einmal aus dem PNG kommt: Schlüssel = QR-Schreibweise, angezeigt wird die schönste Schreibweise.
   const gruppen = new Map<string, number[]>(), anzeige = new Map<string, string>(), nummern = new Map<string, (number | undefined)[]>();
@@ -219,7 +219,7 @@ function gruppieren(d: readonly Serie[], merkmal: Merkmal): { name: string; seri
 /** Lage je Gruppe: links Seite, rechts Höhe; Punkte = Serien, Strich = Mittel (rot nur, wenn sicher und relevant). */
 export function vergleichLage(el: HTMLElement, serien: readonly Serie[], merkmal: Merkmal) {
   const d = mitFleck(serien);
-  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien mit mindestens 2 Treffern.'); return; }
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien für diese Filter (Zeitraum, Entfernung, Mindesttreffer).'); return; }
   const gruppen = gruppieren(d, merkmal);
   const W = Math.max(300, el.clientWidth || 760), schmal = W < 560, zeile = schmal ? 92 : 60, L = schmal ? 8 : 170, R = 8, luecke = 28, O = 30;
   const H = O + gruppen.length * zeile + 30;
@@ -262,7 +262,7 @@ export function vergleichLage(el: HTMLElement, serien: readonly Serie[], merkmal
 // ---------- Gesamtbild ----------
 export function gesamtbild(el: HTMLElement, werteEl: HTMLElement, serien: readonly Serie[]) {
   const d = [...serien].sort((a, b) => +a.zeit - +b.zeit);
-  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien.'); werteEl.innerHTML = ''; return; }
+  if (!d.length) { el.innerHTML = leerHinweis('Keine Serien für diese Filter.'); werteEl.innerHTML = ''; return; }
   const g = gesamt(d);
   const ids = new Set(d.map((s) => s.scheibe));
   const scheibe = ids.size === 1 ? SCHEIBEN.find((s) => s.id === [...ids][0]) : SCHEIBEN[0];
