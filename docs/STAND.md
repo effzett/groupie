@@ -106,5 +106,5 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   Kurz: `npm run build:produktion` (beide Produktionsordner), `npm run build:entwicklung` (test2 + tourtest2).
   Teststufen bekommen automatisch `noindex` und eigene Namen im Manifest („Groupie Test 2“, „Tour T2“) – kein Nacharbeiten mehr.
   Beim Hochladen jeweils den ganzen Ordnerinhalt ersetzen (inkl. `.htaccess` bei Tour), `.map`-Dateien weglassen.
-- `groupie/test/` bleibt vorerst Version 0.10.2 für die Mitglieder (nicht neu bauen).
+- `groupie/test/` + `groupie/tourtest/`: seit 22.12.2026 Stand 0.15.8 / 0.6.2 als „Testversion“ für die Mitglieder (vorher 0.10.2).
 - Noch offen: Link auf der Infoseite `groupie/`, Hinweisseite in `test/`, Info an Mitglieder, dann Version 1.0.0.
