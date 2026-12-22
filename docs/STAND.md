@@ -83,3 +83,25 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   Umzug einige Wochen nur als Hinweisseite („Groupie ist umgezogen → groupie/groupie/“) betreiben, erst dann neu belegen.
 - Rollen danach: test2/+tourtest2/ = Entwicklerversion (nur Frank, nie öffentlich, sofort weiter nutzbar);
   test/+tourtest/ = Vorabtest für Mitglieder, erst nach der Übergangszeit mit Hinweisseite wieder belegen.
+
+## Umbau erledigt (22.12.2026) – so wird jetzt gebaut und verteilt
+
+- `phase2` ist in `main` übernommen; **weiterentwickelt wird auf `main`** (`phase2` bleibt nur als Archiv).
+- Groupie 0.15.0, GroupieTour 0.6.0. Umschaltknopf oben rechts in beiden Apps; Ziel aus `.env`, `.env.test`, `.env.test2`.
+- Browser-Einstellungen je Ordner getrennt (`src/speicher.ts`, Präfix = Ordner der App; alte Einträge werden übernommen).
+- Bauen (Ausgabeordner → Server-Ordner unter `vfs93.de/groupie/`):
+
+| Befehl | Ausgabe | Server-Ordner |
+|---|---|---|
+| `npm run build` | `dist/` | `groupie/groupie/` |
+| `npm run build:tour` | `dist-tour/` | `groupie/tour/` |
+| `npm run build:test2` | `dist-test2/` | `groupie/test2/` |
+| `npm run build:tourtest2` | `dist-tourtest2/` | `groupie/tourtest2/` |
+| `npm run build:test` | `dist-test/` | `groupie/test/` (erst nach der Übergangszeit!) |
+| `npm run build:tourtest` | `dist-tourtest/` | `groupie/tourtest/` |
+
+  Kurz: `npm run build:produktion` (beide Produktionsordner), `npm run build:entwicklung` (test2 + tourtest2).
+  Teststufen bekommen automatisch `noindex` und eigene Namen im Manifest („Groupie Test 2“, „Tour T2“) – kein Nacharbeiten mehr.
+  Beim Hochladen jeweils den ganzen Ordnerinhalt ersetzen (inkl. `.htaccess` bei Tour), `.map`-Dateien weglassen.
+- `groupie/test/` bleibt vorerst Version 0.10.2 für die Mitglieder (nicht neu bauen).
+- Noch offen: Link auf der Infoseite `groupie/`, Hinweisseite in `test/`, Info an Mitglieder, dann Version 1.0.0.

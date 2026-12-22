@@ -109,4 +109,8 @@ tr.klickbar:hover td { background: #FBF7F0; }
 .hilfetext { background: #fff; border-radius: 12px; padding: 4px 16px; margin-top: 6px; line-height: 1.55; max-width: 820px; }
 .hilfetext p { margin: 10px 0; }
 @media print { .hilfe { display: none !important; } }
+.wechsel { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700;
+  color: var(--anthrazit); text-decoration: none; background: #fff; border: 1px solid var(--linie); border-radius: 999px; padding: 6px 14px; min-height: 36px; }
+.wechsel:hover { border-color: var(--rot); color: var(--rot); }
+@media print { .wechsel { display: none !important; } }
 [hidden] { display: none !important; }

@@ -107,3 +107,6 @@ canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: n
 .modusknopf.fertig[aria-pressed="true"] { background: var(--rot); color: #fff; }
 .modus.gesperrt #modusBewegen, .modus.gesperrt #modusSetzen { display: none; }
 .teilenbreit { width: 100%; margin-top: 12px; }
+.wechsel { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700;
+  color: var(--anthrazit); text-decoration: none; background: #fff; border: 1px solid var(--linie); border-radius: 999px; padding: 6px 14px; min-height: 36px; }
+.wechsel:hover { border-color: var(--rot); color: var(--rot); }

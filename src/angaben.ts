@@ -1,3 +1,4 @@
+import { lesen, schreiben } from './speicher';
 /** Angaben zur Serie (nur Expertenansicht): Waffe, Munition, Anschlag, Tagesform, Notiz. */
 export type Anschlag = 'aufgelegt' | 'beidhaendig' | 'einhaendig';
 export type Tagesform = 'gut' | 'mittel' | 'schlecht';
@@ -83,18 +84,18 @@ export const HALTEZEIT_MS = 6 * 60 * 60 * 1000; // vorbelegt nur innerhalb einer
 /** Angaben der laufenden Trainingseinheit laden (älter als 6 h → leer). */
 export function angabenLaden(jetzt = Date.now()): Angaben {
   try {
-    const d = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null');
+    const d = JSON.parse(lesen(SCHLUESSEL) || 'null');
     if (d && typeof d.zeit === 'number' && jetzt - d.zeit < HALTEZEIT_MS) return bereinigen(d.angaben || {});
   } catch { /* nichts */ }
   return {};
 }
 export function angabenMerken(a: Angaben, jetzt = Date.now()) {
-  try { localStorage.setItem(SCHLUESSEL, JSON.stringify({ zeit: jetzt, angaben: bereinigen(a) })); } catch { /* egal */ }
+  schreiben(SCHLUESSEL, JSON.stringify({ zeit: jetzt, angaben: bereinigen(a) }));
 }
 /** Vorschlagslisten für Waffe und Munition (dauerhaft, je höchstens 20 Einträge). */
 export function vorschlaege(): { waffe: string[]; munition: string[] } {
   try {
-    const v = JSON.parse(localStorage.getItem(VORSCHLAG) || 'null');
+    const v = JSON.parse(lesen(VORSCHLAG) || 'null');
     if (v && Array.isArray(v.waffe) && Array.isArray(v.munition)) return v;
   } catch { /* nichts */ }
   return { waffe: [], munition: [] };
@@ -103,5 +104,5 @@ export function vorschlagMerken(a: Angaben) {
   const v = vorschlaege();
   const dazu = (liste: string[], s?: string) => (s ? [s, ...liste.filter((x) => x.toLowerCase() !== s.toLowerCase())].slice(0, 20) : liste);
   const b = bereinigen(a);
-  try { localStorage.setItem(VORSCHLAG, JSON.stringify({ waffe: dazu(v.waffe, b.waffe), munition: dazu(v.munition, b.munition) })); } catch { /* egal */ }
+  schreiben(VORSCHLAG, JSON.stringify({ waffe: dazu(v.waffe, b.waffe), munition: dazu(v.munition, b.munition) }));
 }

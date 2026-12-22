@@ -352,5 +352,6 @@ $('bildDialog').addEventListener('click', (e) => { if (e.target === e.currentTar
 $('bildDialog').addEventListener('close', () => { $('bildDialog').style.cssText = ''; if (bildUrl) { URL.revokeObjectURL(bildUrl); bildUrl = null; } });
 
 $('version').textContent = `Vorabversion ${TOUR_VERSION}`;
+$<HTMLAnchorElement>('zuGroupie').href = import.meta.env.VITE_GROUPIE_URL || '../groupie/';
 $('fussVersion').textContent = `GroupieTour ${TOUR_VERSION}`;
 alles();

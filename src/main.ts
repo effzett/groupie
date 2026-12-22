@@ -1,5 +1,6 @@
 import './style.css';
 import { APP_VERSION } from './version';
+import { lesen as speicherLesen, schreiben as speicherSchreiben } from './speicher';
 import { SCHEIBEN, type Scheibe, zonenWerte } from './scheiben';
 import {
   auswerten, kalibrierungAusRing, kalibrierungEinfach, lageText, maszstabAusStrecke, mitteUndOben, pixelProMm,
@@ -56,6 +57,7 @@ const selScheibe = $<HTMLSelectElement>('scheibe');
 const selKaliber = $<HTMLSelectElement>('kaliber');
 const anleitung = $('anleitung');
 $('version').textContent = `Version ${APP_VERSION}`;
+$<HTMLAnchorElement>('zuTour').href = import.meta.env.VITE_TOUR_URL || '../tour/';
 
 SCHEIBEN.forEach((s, i) => selScheibe.add(new Option(s.name, String(i))));
 KALIBER.forEach((k, i) => selKaliber.add(new Option(k.name, String(i))));
@@ -141,11 +143,11 @@ dlg.addEventListener('close', () => {
   angabenMerken(angaben); vorschlagMerken(angaben); angabenAnzeigen();
 });
 angabenAnzeigen();
-try { eaBox.checked = localStorage.getItem('groupie.experte') === '1'; } catch { /* kein Speicher */ }
+eaBox.checked = speicherLesen('groupie.experte') === '1';
 document.body.classList.toggle('ea', eaBox.checked);
 eaBox.onchange = () => {
   document.body.classList.toggle('ea', eaBox.checked);
-  try { localStorage.setItem('groupie.experte', eaBox.checked ? '1' : '0'); } catch { /* egal */ }
+  speicherSchreiben('groupie.experte', eaBox.checked ? '1' : '0');
   ergebnisZeigen();
 };
 // Hinweis nur für iPhone/iPad im normalen Safari (nicht als Home-Bildschirm-App): dort löscht Safari Offline-Daten nach ca. 7 Nutzungstagen
@@ -156,8 +158,8 @@ eaBox.onchange = () => {
 }
 // Hüllkurve: rein optisch, Einstellung wird gemerkt
 const huelleBox = $<HTMLInputElement>('huelle');
-try { huelleBox.checked = localStorage.getItem('groupie.huelle') === '1'; } catch { /* kein Speicher */ }
-huelleBox.onchange = () => { try { localStorage.setItem('groupie.huelle', huelleBox.checked ? '1' : '0'); } catch { /* egal */ } zeichnen(); };
+huelleBox.checked = speicherLesen('groupie.huelle') === '1';
+huelleBox.onchange = () => { speicherSchreiben('groupie.huelle', huelleBox.checked ? '1' : '0'); zeichnen(); };
 /** Letzten Kalibrierpunkt zurücknehmen (nur während des Kalibrierens sichtbar). */
 $('kalZurueck').onclick = () => {
   if (z.schritt === 'ring') z.ringPunkte.pop();
