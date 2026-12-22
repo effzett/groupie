@@ -49,6 +49,9 @@ const z = {
   ansicht: { s: 1, ox: 0, oy: 0, w: 0 }, // w = Drehwinkel der Anzeige (rad)
 };
 
+/** Mausposition über dem Bild (für das eigene Fadenkreuz); früh angelegt, weil zeichnen() schon beim Start läuft. */
+let maus: Punkt | null = null;
+
 // ---------- Elemente ----------
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('bild');
@@ -172,11 +175,13 @@ $('kalZurueck').onclick = () => {
 
 // Modus: Bewegen (nur verschieben/zoomen) oder Setzen
 let modus: 'setzen' | 'bewegen' = 'setzen';
+function setzSchrittAktiv() { return z.schritt === 'ring' || z.schritt === 'streckeA' || z.schritt === 'streckeB' || z.schritt === 'haltepunkt' || z.schritt === 'treffer'; }
 function modusSetzen(m: 'setzen' | 'bewegen') {
   modus = m;
   $('modusSetzen').setAttribute('aria-pressed', String(m === 'setzen'));
   $('modusBewegen').setAttribute('aria-pressed', String(m === 'bewegen'));
   anleitungZeigen();
+  zeigerForm(); zeichnen();
 }
 $('modusSetzen').onclick = () => modusSetzen('setzen');
 $('modusBewegen').onclick = () => modusSetzen('bewegen');
@@ -435,6 +440,40 @@ function zeichnen() {
     ctx.strokeStyle = `rgba(216,67,43,${1 - f})`; ctx.lineWidth = 4 / s; ctx.stroke();
   }
   if (lupe) lupeZeichnen(dpr);
+  if (mausKreuzAktiv()) mausKreuz(dpr);
+}
+
+/**
+ * Maus: eigenes Fadenkreuz statt des System-Mauszeigers. Der Fadenkreuz-Zeiger von macOS ist schwarz (im
+ * schwarzen Spiegel unsichtbar) und verschwindet in Safari nach Klicks manchmal. Hier: helle Kontur mit dunklem
+ * Kern und Lücke in der Mitte, damit das Loch sichtbar bleibt.
+ */
+function mausKreuzAktiv(): boolean {
+  return !!maus && !beruehrung && !lupe && modus === 'setzen' && !gesperrt && !!z.bild && setzSchrittAktiv();
+}
+function mausKreuz(dpr: number) {
+  const { x, y } = maus!;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = 13, G = 4;
+  const linien = () => {
+    ctx.beginPath();
+    ctx.moveTo(x - L, y); ctx.lineTo(x - G, y); ctx.moveTo(x + G, y); ctx.lineTo(x + L, y);
+    ctx.moveTo(x, y - L); ctx.lineTo(x, y - G); ctx.moveTo(x, y + G); ctx.lineTo(x, y + L);
+  };
+  ctx.lineCap = 'round';
+  linien(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4; ctx.stroke();
+  linien(); ctx.strokeStyle = '#17181C'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+function zeigerForm() {
+  canvas.style.cursor = mausKreuzAktiv() || (maus && !beruehrung && modus === 'setzen' && setzSchrittAktiv() && !gesperrt) ? 'none'
+    : modus === 'bewegen' || gesperrt ? (zeiger.size ? 'grabbing' : 'grab') : 'default';
+}
+let neuZeichnenGeplant = false;
+function baldZeichnen() {
+  if (neuZeichnenGeplant) return;
+  neuZeichnenGeplant = true;
+  requestAnimationFrame(() => { neuZeichnenGeplant = false; zeichnen(); });
 }
 
 /** Lupe: vergrößerter Ausschnitt um das Fadenkreuz, oben links bzw. rechts im Bild. */
@@ -719,7 +758,7 @@ let beruehrung = false; // zuletzt mit dem Finger bedient
 const LUPE_ABSTAND = 0; // Fadenkreuz direkt unter dem Finger; die Lupe zeigt, was der Finger verdeckt
 let lupe: { ziel: Punkt; finger: Punkt; startZiel: Punkt } | null = null;
 const lokal = (e: PointerEvent): Punkt => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-const setzSchritt = () => z.schritt === 'ring' || z.schritt === 'streckeA' || z.schritt === 'streckeB' || z.schritt === 'haltepunkt' || z.schritt === 'treffer';
+const setzSchritt = () => setzSchrittAktiv();
 function zuSchirmLokal(p: Punkt): Punkt {
   const a = z.ansicht; const d = dreh(p, a.w);
   return { x: a.ox + d.x * a.s, y: a.oy + d.y * a.s };
@@ -756,6 +795,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') { maus = lokal(e); zeigerForm(); if (!zeiger.size) baldZeichnen(); }
   if (!zeiger.has(e.pointerId)) return;
   zeiger.set(e.pointerId, lokal(e));
   if (zeiger.size === 2 && pinch) {
@@ -798,6 +838,7 @@ canvas.addEventListener('pointerup', (e) => {
     start = null; ziehTreffer = -1;
   }
 });
+canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { maus = null; baldZeichnen(); } });
 canvas.addEventListener('pointercancel', () => { zeiger.clear(); pinch = null; start = null; ziehTreffer = -1; lupe = null; zeichnen(); });
 canvas.addEventListener('lostpointercapture', (e) => {
   if (!zeiger.delete(e.pointerId)) return;
