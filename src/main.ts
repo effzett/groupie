@@ -56,7 +56,7 @@ const ctx = canvas.getContext('2d')!;
 const selScheibe = $<HTMLSelectElement>('scheibe');
 const selKaliber = $<HTMLSelectElement>('kaliber');
 const anleitung = $('anleitung');
-$('version').textContent = `Version ${APP_VERSION}`;
+$('version').textContent = `${import.meta.env.MODE === 'production' ? 'Version' : import.meta.env.MODE === 'test2' ? 'Entwicklerversion' : 'Testversion'} ${APP_VERSION}`;
 $<HTMLAnchorElement>('zuTour').href = import.meta.env.VITE_TOUR_URL || '../tour/';
 
 SCHEIBEN.forEach((s, i) => selScheibe.add(new Option(s.name, String(i))));

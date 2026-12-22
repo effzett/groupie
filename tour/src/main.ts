@@ -351,7 +351,13 @@ $('bildDialog').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') 
 $('bildDialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) $<HTMLDialogElement>('bildDialog').close(); });
 $('bildDialog').addEventListener('close', () => { $('bildDialog').style.cssText = ''; if (bildUrl) { URL.revokeObjectURL(bildUrl); bildUrl = null; } });
 
-$('version').textContent = `Vorabversion ${TOUR_VERSION}`;
+// Stufe aus dem Bau: production = Produktion (groupie/tour/), test/test2 = Testordner
+const TESTSTUFE = import.meta.env.MODE !== 'production';
+if (TESTSTUFE) {
+  $('version').textContent = `${import.meta.env.MODE === 'test2' ? 'Entwicklerversion' : 'Testversion'} ${TOUR_VERSION}`;
+  $('version').hidden = false;
+  $('beispiel').hidden = false; // Beispieldaten nur in den Testordnern
+}
 $<HTMLAnchorElement>('zuGroupie').href = import.meta.env.VITE_GROUPIE_URL || '../groupie/';
 $('fussVersion').textContent = `GroupieTour ${TOUR_VERSION}`;
 alles();
