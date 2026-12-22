@@ -55,7 +55,7 @@ body:not(.ea) .nurEA { display: none !important; }
 .wahl legend { font-size: 14px; font-weight: 600; margin-bottom: 4px; padding: 0; }
 .wahl input { position: absolute; opacity: 0; pointer-events: none; }
 .wahl span { display: inline-block; padding: 7px 13px; border: 1px solid #B9B2A6; border-radius: 999px; font-size: 15px; cursor: pointer; }
-.wahl input:checked + span { background: var(--anthrazit); color: var(--creme); border-color: var(--anthrazit); }
+.wahl input:checked + span { background: var(--anthrazit); color: var(--creme); border-color: var(--anthrazit); box-shadow: inset 0 -3px 0 var(--rot); }
 .dialoghinweis { font-size: 13px; color: var(--grau); margin: 4px 0 14px; }
 .dialogknoepfe { display: flex; justify-content: space-between; gap: 10px; }
 .experte { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linie); }
@@ -70,7 +70,6 @@ body:not(.ea) .nurEA { display: none !important; }
 .info { margin-top: 12px; font-size: 15px; line-height: 1.55; }
 .info summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .fuss { margin-top: 18px; font-size: 13px; color: var(--grau); }
-.knopf.aktiv { background: var(--rot); color: #fff; border-color: var(--rot); }
 [hidden] { display: none !important; }
 .bereich { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .ergebnis { margin-top: 0; }
