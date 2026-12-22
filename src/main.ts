@@ -61,6 +61,11 @@ const selKaliber = $<HTMLSelectElement>('kaliber');
 const anleitung = $('anleitung');
 // Am Computer wird das Ergebnisbild gespeichert statt geteilt – Knöpfe entsprechend beschriften
 if (!matchMedia('(pointer: coarse)').matches) for (const id of ['teilen', 'teilen2']) { const k = document.getElementById(id); if (k) k.textContent = 'Ergebnis speichern'; }
+// Testordner zeigen oben, welche Stufe sie sind (wie GroupieTour); die Produktion zeigt nichts
+if (import.meta.env.MODE !== 'production') {
+  $('stufe').textContent = `${import.meta.env.MODE === 'test2' ? 'Entwicklerversion' : 'Testversion'} ${APP_VERSION}`;
+  $('stufe').hidden = false;
+}
 $('version').textContent = `${import.meta.env.MODE === 'production' ? 'Version' : import.meta.env.MODE === 'test2' ? 'Entwicklerversion' : 'Testversion'} ${APP_VERSION}`;
 $<HTMLAnchorElement>('zuTour').href = import.meta.env.VITE_TOUR_URL || '../tour/';
 

@@ -116,3 +116,4 @@ canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: n
 .wechsel { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700;
   color: var(--anthrazit); text-decoration: none; background: #fff; border: 1px solid var(--linie); border-radius: 999px; padding: 6px 14px; min-height: 36px; }
 .wechsel:hover { border-color: var(--rot); color: var(--rot); }
+.stufe { align-self: center; font-size: 12px; font-weight: 600; color: #8A6D1F; background: #FFF6D9; border: 1px solid #EBD9A0; border-radius: 999px; padding: 2px 9px; }
