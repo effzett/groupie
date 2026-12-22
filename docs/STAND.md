@@ -86,7 +86,10 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
 
 ## Umbau erledigt (22.12.2026) – so wird jetzt gebaut und verteilt
 
-- `phase2` ist in `main` übernommen; **weiterentwickelt wird auf `main`** (`phase2` bleibt nur als Archiv).
+- `phase2` ist in `main` übernommen (`phase2` bleibt nur als Archiv).
+- **Branches:** `main` = Produktion (Stand von `groupie/groupie/` und `groupie/tour/`, dort wird nicht direkt entwickelt).
+  `entwicklung` = laufende Arbeit, daraus werden `test2/` und `tourtest2/` gebaut. Freigabe: `entwicklung` in `main`
+  übernehmen, dann `npm run build:produktion` und hochladen.
 - Groupie 0.15.0, GroupieTour 0.6.0. Umschaltknopf oben rechts in beiden Apps; Ziel aus `.env`, `.env.test`, `.env.test2`.
 - Browser-Einstellungen je Ordner getrennt (`src/speicher.ts`, Präfix = Ordner der App; alte Einträge werden übernommen).
 - Bauen (Ausgabeordner → Server-Ordner unter `vfs93.de/groupie/`):
