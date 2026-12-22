@@ -194,11 +194,16 @@ export async function teilbildErzeugen(d: Teildaten): Promise<Blob> {
   return new Blob([pngMitText(png, PNG_SCHLUESSEL, d.daten) as BlobPart], { type: 'image/png' });
 }
 
-/** Teilt über das Teilen-Menü des Geräts; sonst Download. Gibt zurück, was passiert ist. */
+/**
+ * Auf Handy/Tablet über das Teilen-Menü (WhatsApp, Mail, Fotos …); am Computer direkt als Datei speichern –
+ * Safari am Mac bietet beim Teilen aus einer Webseite weder „Fotos“ noch „Bild sichern“ an, und die Datei
+ * bleibt so unverändert (inkl. Datenblock). Gibt zurück, was passiert ist.
+ */
 export async function teilen(blob: Blob, dateiname: string): Promise<'geteilt' | 'heruntergeladen' | 'abgebrochen'> {
   const datei = new File([blob], dateiname, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.share && nav.canShare?.({ files: [datei] })) {
+  const handy = matchMedia('(pointer: coarse)').matches;
+  if (handy && nav.share && nav.canShare?.({ files: [datei] })) {
     try { await nav.share({ files: [datei], title: 'Groupie-Auswertung' }); return 'geteilt'; }
     catch (e) { if ((e as DOMException).name === 'AbortError') return 'abgebrochen'; }
   }

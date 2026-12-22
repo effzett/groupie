@@ -56,6 +56,8 @@ const ctx = canvas.getContext('2d')!;
 const selScheibe = $<HTMLSelectElement>('scheibe');
 const selKaliber = $<HTMLSelectElement>('kaliber');
 const anleitung = $('anleitung');
+// Am Computer wird das Ergebnisbild gespeichert statt geteilt – Knöpfe entsprechend beschriften
+if (!matchMedia('(pointer: coarse)').matches) for (const id of ['teilen', 'teilen2']) { const k = document.getElementById(id); if (k) k.textContent = 'Ergebnis speichern'; }
 $('version').textContent = `${import.meta.env.MODE === 'production' ? 'Version' : import.meta.env.MODE === 'test2' ? 'Entwicklerversion' : 'Testversion'} ${APP_VERSION}`;
 $<HTMLAnchorElement>('zuTour').href = import.meta.env.VITE_TOUR_URL || '../tour/';
 
@@ -555,7 +557,7 @@ async function ergebnisTeilen() {
     });
     const name = `groupie-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
     const ergebnis = await teilen(blob, name);
-    if (ergebnis === 'heruntergeladen') meldung('Das Ergebnisbild wurde heruntergeladen.');
+    if (ergebnis === 'heruntergeladen') meldung('Ergebnisbild gespeichert (Ordner „Downloads“). Von dort z. B. in Fotos ziehen oder per Mail verschicken.');
   } catch {
     meldung('Das Ergebnisbild konnte nicht erzeugt werden.');
   }
