@@ -442,6 +442,7 @@ function zeichnen() {
   }
   if (lupe) lupeZeichnen(dpr);
   if (mausKreuzAktiv()) mausKreuz(dpr);
+  else if (mausBewegenAktiv()) mausBewegen(dpr);
 }
 
 /**
@@ -451,6 +452,28 @@ function zeichnen() {
  */
 function mausKreuzAktiv(): boolean {
   return !!maus && !beruehrung && !lupe && modus === 'setzen' && !gesperrt && !!z.bild && setzSchrittAktiv();
+}
+/** Maus im Modus Bewegen (oder nach „Fertig“): selbst gezeichnetes Verschiebe-Symbol – Safari springt beim System-Zeiger „Hand“ immer wieder auf den Pfeil zurück. */
+function mausBewegenAktiv(): boolean {
+  return !!maus && !beruehrung && !!z.bild && !mausKreuzAktiv();
+}
+function mausBewegen(dpr: number) {
+  const { x, y } = maus!;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = 12, S = 4;
+  const form = () => {
+    ctx.beginPath();
+    ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L);
+    // Pfeilspitzen
+    ctx.moveTo(x - L + S, y - S); ctx.lineTo(x - L, y); ctx.lineTo(x - L + S, y + S);
+    ctx.moveTo(x + L - S, y - S); ctx.lineTo(x + L, y); ctx.lineTo(x + L - S, y + S);
+    ctx.moveTo(x - S, y - L + S); ctx.lineTo(x, y - L); ctx.lineTo(x + S, y - L + S);
+    ctx.moveTo(x - S, y + L - S); ctx.lineTo(x, y + L); ctx.lineTo(x + S, y + L - S);
+  };
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  form(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4.5; ctx.stroke();
+  form(); ctx.strokeStyle = '#17181C'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
 function mausKreuz(dpr: number) {
   const { x, y } = maus!;
@@ -802,7 +825,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') { maus = lokal(e); if (!zeiger.size) baldZeichnen(); }
+  if (e.pointerType === 'mouse') { maus = lokal(e); baldZeichnen(); }
   if (!zeiger.has(e.pointerId)) return;
   zeiger.set(e.pointerId, lokal(e));
   if (zeiger.size === 2 && pinch) {
