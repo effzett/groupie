@@ -196,6 +196,7 @@ function sperren(an: boolean) {
   $('modus').classList.toggle('gesperrt', an);
   $('modusFertig').setAttribute('aria-pressed', String(an));
   $('fertigtext').textContent = an ? 'Fertig · Bearbeiten' : 'Fertig';
+  zeigerForm();
   aktualisieren();
 }
 $('modusFertig').onclick = () => sperren(!gesperrt);
@@ -465,9 +466,14 @@ function mausKreuz(dpr: number) {
   linien(); ctx.strokeStyle = '#17181C'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.lineCap = 'butt';
 }
+/**
+ * Zeigerform über CSS-Klassen (nicht per style.cursor): Safari übernimmt eine per Skript gesetzte Zeigerform
+ * oft erst nach weiterer Mausbewegung; Klassen mit festen Regeln im Stylesheet greifen zuverlässiger.
+ */
 function zeigerForm() {
-  canvas.style.cursor = mausKreuzAktiv() || (maus && !beruehrung && modus === 'setzen' && setzSchrittAktiv() && !gesperrt) ? 'none'
-    : modus === 'bewegen' || gesperrt ? (zeiger.size ? 'grabbing' : 'grab') : 'default';
+  const setzen = modus === 'setzen' && !gesperrt && setzSchrittAktiv();
+  canvas.classList.toggle('z-setzen', setzen);
+  canvas.classList.toggle('z-bewegen', !setzen && !!z.bild);
 }
 let neuZeichnenGeplant = false;
 function baldZeichnen() {
@@ -679,6 +685,7 @@ function ergebnisZeigen() {
 }
 
 function aktualisieren() {
+  zeigerForm();
   anleitungZeigen();
   ($('rueckgaengig') as HTMLButtonElement).disabled = gesperrt || !z.treffer.length;
   ($('alleweg') as HTMLButtonElement).disabled = gesperrt || !z.treffer.length;
@@ -795,7 +802,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') { maus = lokal(e); zeigerForm(); if (!zeiger.size) baldZeichnen(); }
+  if (e.pointerType === 'mouse') { maus = lokal(e); if (!zeiger.size) baldZeichnen(); }
   if (!zeiger.has(e.pointerId)) return;
   zeiger.set(e.pointerId, lokal(e));
   if (zeiger.size === 2 && pinch) {
