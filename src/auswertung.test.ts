@@ -70,5 +70,7 @@ describe('Auswertung', () => {
   it('Lage in Worten', () => {
     expect(lageText({ x: 12.3, y: -5 })).toBe('12 mm rechts, 5 mm tief');
     expect(lageText({ x: 0.2, y: 0.1 })).toBe('mittig');
+    expect(lageText({ x: -0.48, y: -77.4 })).toBe('77 mm tief, seitlich mittig');
+    expect(lageText({ x: 14, y: 0.3 })).toBe('14 mm rechts, Höhe mittig');
   });
 });

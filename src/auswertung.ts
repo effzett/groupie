@@ -98,12 +98,15 @@ export function auswerten(trefferMm: Punkt[], scheibe: Scheibe, kaliberMm: numbe
   };
 }
 
-/** Lage in Worten, z. B. „12 mm rechts, 5 mm tief“. */
+/** Lage in Worten, z. B. „12 mm rechts, 5 mm tief“; fehlt eine Richtung (< 0,5 mm): „77 mm tief, seitlich mittig“. */
 export function lageText(p: Punkt): string {
   const teil = (v: number, plus: string, minus: string) =>
     Math.abs(v) < 0.5 ? null : `${Math.round(Math.abs(v))} mm ${v > 0 ? plus : minus}`;
-  const t = [teil(p.x, 'rechts', 'links'), teil(p.y, 'hoch', 'tief')].filter(Boolean);
-  return t.length ? t.join(', ') : 'mittig';
+  const seite = teil(p.x, 'rechts', 'links'), hoehe = teil(p.y, 'hoch', 'tief');
+  if (seite && hoehe) return `${seite}, ${hoehe}`;
+  if (seite) return `${seite}, Höhe mittig`;
+  if (hoehe) return `${hoehe}, seitlich mittig`;
+  return 'mittig';
 }
 
 /** Zusätzliche Kennzahlen für die Expertenansicht (alles aus den Treffern berechnet), ab 2 Treffern. */
