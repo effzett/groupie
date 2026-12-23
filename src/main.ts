@@ -854,7 +854,7 @@ canvas.addEventListener('pointerdown', (e) => {
     start = { x: p.x, y: p.y, ox: z.ansicht.ox, oy: z.ansicht.oy };
     bewegt = false;
     if (beruehrung && setzSchritt() && modus === 'setzen') {
-      // Finger: Lupe mit Fadenkreuz über dem Finger; Treffer unter dem Fadenkreuz wird mitgezogen
+      // Finger: Lupe mit Fadenkreuz unter dem Finger (Treffer verschieben gibt es am Finger nicht, nur mit der Maus)
       const ziel = { x: p.x, y: p.y - LUPE_ABSTAND };
       lupe = { ziel, finger: p, startZiel: ziel };
       zeichnen();
