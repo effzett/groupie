@@ -82,7 +82,11 @@ body:not(.ea) .nurEA { display: none !important; }
 }
 .kurz { margin: 8px 2px 0; font-size: 16px; font-weight: 600; }
 .kurz b { color: var(--rot); }
-.loeschknopf { position: absolute; z-index: 2; transform: translate(-50%, -130%); font: inherit; font-size: 15px; font-weight: 600; padding: 10px 14px; min-height: 44px; border-radius: 10px; border: none; background: var(--rot); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; }
+.trefferblase { position: absolute; z-index: 2; display: flex; gap: 6px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; }
+.trefferblase[hidden] { display: none; }
+.trefferblase button { font: inherit; font-size: 15px; font-weight: 600; padding: 8px 12px; min-height: 44px; border-radius: 9px; border: 1px solid var(--linie); background: #fff; color: var(--anthrazit); cursor: pointer; }
+.trefferblase button[hidden] { display: none; }
+.trefferblase button.loeschen { background: var(--rot); border-color: var(--rot); color: #fff; }
 /* iOS: kein Bild-Vorschau-/Ziehen-Menü beim langen Drücken */
 canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 999px) {

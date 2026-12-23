@@ -51,6 +51,9 @@ const z = {
 
 /** Mausposition über dem Bild (für das eigene Fadenkreuz); früh angelegt, weil zeichnen() schon beim Start läuft. */
 let maus: Punkt | null = null;
+/** Treffer, zu dem gerade die Blase „Löschen / + Treffer hier“ offen ist (−1: keine). */
+let blaseIndex = -1;
+let blaseZiel: Punkt | null = null;
 
 // ---------- Elemente ----------
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -226,18 +229,47 @@ function pulsAnimieren() {
   requestAnimationFrame(() => { zeichnen(); if (puls && performance.now() - puls.t0 < 500) pulsAnimieren(); else { puls = null; zeichnen(); } });
 }
 
-// Löschen: gesetzten Treffer antippen → Knopf „Treffer löschen“ erscheint daneben
-const loeschknopf = $<HTMLButtonElement>('loeschknopf');
-let loeschIndex = -1;
-function loeschenAnbieten(i: number) {
-  loeschIndex = i;
-  const q = zuSchirmLokal(z.treffer[i]);
-  loeschknopf.style.left = `${q.x}px`;
-  loeschknopf.style.top = `${q.y}px`;
-  loeschknopf.hidden = false;
+// Treffer antippen (in jedem Modus) → Blase daneben: „Löschen“, im Modus Setzen zusätzlich „+ Treffer hier“
+// (für dicht benachbarte Löcher und Doppeltreffer); gesperrt nur der Hinweis auf „Bearbeiten“.
+const blase = $<HTMLDivElement>('trefferblase');
+const FINGER_PX = 20, MAUS_PX = 8;
+/** Nächster Treffer zu einem Bildschirmpunkt: innerhalb des Lochs, mindestens aber `tolPx` Bildschirmpixel. */
+function trefferNahe(schirm: Punkt, tolPx: number): number {
+  let best = -1, bestD = Infinity;
+  z.treffer.forEach((t, i) => {
+    const q = zuSchirmLokal(t);
+    const d = Math.hypot(q.x - schirm.x, q.y - schirm.y);
+    if (d < Math.max(lochRadiusBild(t) * z.ansicht.s, tolPx) && d < bestD) { bestD = d; best = i; }
+  });
+  return best;
 }
-function loeschenAbbrechen() { loeschIndex = -1; loeschknopf.hidden = true; }
-loeschknopf.onclick = () => { if (loeschIndex >= 0) z.treffer.splice(loeschIndex, 1); loeschenAbbrechen(); aktualisieren(); };
+function blaseZeigen(i: number, ziel: Punkt | null) {
+  blaseIndex = i; blaseZiel = ziel;
+  $('blaseLoeschen').hidden = gesperrt;
+  $('blaseNeu').hidden = gesperrt || modus !== 'setzen' || !ziel;
+  $('blaseBearbeiten').hidden = !gesperrt;
+  blase.hidden = false;
+  zeichnen();
+}
+function blasePositionieren() {
+  if (blaseIndex < 0 || blase.hidden) return;
+  const t = z.treffer[blaseIndex];
+  if (!t) { loeschenAbbrechen(); return; }
+  const q = zuSchirmLokal(t);
+  const r = Math.max(lochRadiusBild(t) * z.ansicht.s, 6) + 10;
+  const w = blase.offsetWidth, h = blase.offsetHeight, cw = canvas.clientWidth;
+  const x = Math.min(Math.max(q.x - w / 2, 4), Math.max(4, cw - w - 4));
+  blase.style.left = `${x}px`;
+  blase.style.top = `${q.y - r - h >= 4 ? q.y - r - h : q.y + r}px`;
+}
+function loeschenAbbrechen() {
+  if (blaseIndex < 0 && blase.hidden) return;
+  blaseIndex = -1; blaseZiel = null; blase.hidden = true;
+  zeichnen();
+}
+$('blaseLoeschen').onclick = () => { if (blaseIndex >= 0) z.treffer.splice(blaseIndex, 1); loeschenAbbrechen(); aktualisieren(); };
+$('blaseNeu').onclick = () => { const p = blaseZiel; loeschenAbbrechen(); if (p) trefferHinzufuegen(p); };
+$('blaseBearbeiten').onclick = () => { const i = blaseIndex; sperren(false); if (i >= 0) blaseZeigen(i, null); };
 
 function neuKalibrieren() {
   if (gesperrt) sperren(false);
@@ -280,7 +312,7 @@ function anleitungZeigen() {
   anleitung.innerHTML = gesperrt
     ? '<b>Fertig:</b> Die Auswertung ist gesperrt – nichts kann versehentlich verändert werden. Verschieben und Zoomen geht weiter. Zum Ändern auf <b>Bearbeiten</b> tippen.'
     : modus === 'bewegen' && z.schritt !== 'foto'
-    ? '<b>Bewegen:</b> Bild mit dem Finger verschieben, mit zwei Fingern zoomen. Es werden keine Punkte gesetzt. Zum Weitermachen oben links auf <b>Setzen</b> tippen.'
+    ? '<b>Bewegen:</b> Bild mit dem Finger verschieben, mit zwei Fingern zoomen. Es werden keine Punkte gesetzt; einen Treffer antippen bietet „Löschen“ an. Zum Weitermachen oben links auf <b>Setzen</b> tippen.'
     : t[z.schritt];
   const r = document.getElementById('ringnr') as HTMLSelectElement | null;
   if (r) r.onchange = () => (z.ringNr = Number(r.value));
@@ -426,6 +458,11 @@ function zeichnen() {
     ctx.fillStyle = 'rgba(216,67,43,0.45)'; ctx.fill();
     ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2 / s; ctx.stroke();
   }
+  const gewaehlt = blaseIndex >= 0 ? z.treffer[blaseIndex] : null;
+  if (gewaehlt) {
+    ctx.beginPath(); ctx.arc(gewaehlt.x, gewaehlt.y, Math.max(lochRadiusBild(gewaehlt), 4 / s) + 5 / s, 0, Math.PI * 2);
+    ctx.strokeStyle = '#D8432B'; ctx.lineWidth = 3 / s; ctx.stroke();
+  }
 
   // Fleck (CEP50) um den Gruppenmittelpunkt
   if (z.kal && z.treffer.length >= 2) {
@@ -448,6 +485,7 @@ function zeichnen() {
   if (lupe) lupeZeichnen(dpr);
   if (mausKreuzAktiv()) mausKreuz(dpr);
   else if (mausBewegenAktiv()) mausBewegen(dpr);
+  blasePositionieren();
 }
 
 /**
@@ -764,8 +802,8 @@ function antippen(p: Punkt) {
       z.haltepunkt = p;
       z.kal = kalibrierungEinfach(p, z.mmProPixel); z.schritt = 'treffer'; break;
     case 'treffer': {
-      const i = trefferBei(p);
-      if (i >= 0) { loeschenAnbieten(i); return; }
+      const i = trefferNahe(zuSchirmLokal(p), beruehrung ? FINGER_PX : MAUS_PX);
+      if (i >= 0) { blaseZeigen(i, p); return; }
       trefferHinzufuegen(p);
       return;
     }
@@ -788,6 +826,7 @@ const zeiger = new Map<number, Punkt>();
 let start: { x: number; y: number; ox: number; oy: number } | null = null;
 let bewegt = false;
 let ziehTreffer = -1;
+let blaseWarOffen = false; // Tippen, das nur eine offene Blase schließt, setzt nichts
 let pinch: { d: number; s: number; bild: Punkt } | null = null;
 let beruehrung = false; // zuletzt mit dem Finger bedient
 const LUPE_ABSTAND = 0; // Fadenkreuz direkt unter dem Finger; die Lupe zeigt, was der Finger verdeckt
@@ -803,6 +842,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!z.bild) return;
   // Erster Finger einer neuen Berührung: eventuell hängengebliebene Zeiger verwerfen
   if (e.isPrimary || zeiger.size >= 2) { zeiger.clear(); pinch = null; lupe = null; start = null; }
+  if (zeiger.size === 0) blaseWarOffen = !blase.hidden;
   loeschenAbbrechen();
   const war = beruehrung;
   beruehrung = e.pointerType === 'touch';
@@ -863,13 +903,24 @@ canvas.addEventListener('pointerup', (e) => {
   if (zeiger.size === 0) {
     if (lupe) {
       const l = lupe; lupe = null;
-      // Kurzes Antippen genau auf einen gesetzten Treffer bietet Löschen an, sonst wird gesetzt
+      // Kurzes Antippen nahe einem gesetzten Treffer öffnet die Blase (Löschen / + Treffer hier),
+      // sonst wird gesetzt. Wer mit der Lupe deutlich nachschiebt, setzt bewusst.
       const ziel = zuBild(l.ziel.x, l.ziel.y);
-      const i = !bewegt && z.schritt === 'treffer' ? trefferBei(ziel) : -1;
-      if (i >= 0) { loeschenAnbieten(i); zeichnen(); }
-      else if (z.schritt === 'treffer') trefferHinzufuegen(ziel);
-      else antippen(ziel);
-    } else if (!bewegt && start && modus === 'setzen') antippen(zuBild(p.x, p.y));
+      const kurz = Math.hypot(p.x - l.finger.x, p.y - l.finger.y) < 12;
+      if (z.schritt === 'treffer') {
+        if (blaseWarOffen && kurz) zeichnen();
+        else {
+          const i = kurz ? trefferNahe(l.finger, FINGER_PX) : -1;
+          if (i >= 0) blaseZeigen(i, ziel); else trefferHinzufuegen(ziel);
+        }
+      } else antippen(ziel);
+    } else if (!bewegt && start && !blaseWarOffen) {
+      if (modus === 'setzen' && !gesperrt) antippen(zuBild(p.x, p.y));
+      else if (z.schritt === 'treffer') {
+        const i = trefferNahe(p, beruehrung ? FINGER_PX : MAUS_PX);
+        if (i >= 0) blaseZeigen(i, null);
+      }
+    }
     start = null; ziehTreffer = -1;
   }
 });

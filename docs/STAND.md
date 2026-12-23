@@ -126,3 +126,7 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   (ohne `.map`). Diesen Inhalt nach `vfs93ev/groupie/` kopieren bzw. hochladen.
 - `website/README.txt` liegt mit im Server-Ordner: was bei einem Umzug zu tun ist (`.htaccess`/WASM, HTTPS).
 - Der Ordner `vfs93ev/groupie/Footage` (Rohmaterial fürs Video) ist nicht Teil des Builds.
+- 0.15.10 (entwicklung): Treffer antippen öffnet in jedem Modus eine Blase neben dem Treffer (rot markiert):
+  „Löschen“, im Modus Setzen zusätzlich „+ Treffer hier“ (dicht benachbarte Löcher/Doppeltreffer), gesperrt
+  „Zum Löschen erst bearbeiten“. Fangbereich am Finger 20 px (Maus 8 px), mindestens das Loch. Ein Tippen, das nur
+  eine offene Blase schließt, setzt nichts. Mit der Lupe deutlich (≥ 12 px) nachgeschoben = bewusst setzen.
