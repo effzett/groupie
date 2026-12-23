@@ -1,0 +1,403 @@
+% Groupie – Die Größen hinter der Auswertung
+% Übersetzen mit:  xelatex groupie-groessen.tex   (zweimal)
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2.1cm,top=1.6cm,bottom=2cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Inter}[Scale=0.92]
+\usepackage{polyglossia}
+\setdefaultlanguage[spelling=new]{german}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{wrapfig}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{rot}{HTML}{D8432B}
+\definecolor{anthrazit}{HTML}{17181C}
+\definecolor{grau}{HTML}{5F594F}
+\definecolor{linie}{HTML}{B9B2A6}
+\definecolor{creme}{HTML}{F6F2EA}
+\color{anthrazit}
+
+\titleformat{\section}{\large\bfseries}{\color{rot}\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4ex}{0.6ex}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55ex}
+\setlist{itemsep=0.2ex,topsep=0.4ex,leftmargin=1.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\small\color{grau}Groupie · Die Größen hinter der Auswertung}
+\fancyfoot[R]{\small\color{grau}\thepage}
+
+\newtcolorbox{merke}{colback=creme,colframe=creme,boxrule=0pt,arc=3pt,
+  left=7pt,right=7pt,top=4pt,bottom=4pt,before skip=6pt,after skip=6pt}
+
+\newcommand{\treffer}[1]{\foreach \p in {#1} \fill[anthrazit] \p circle (0.07);}
+
+\begin{document}
+
+% ---------- Kopf ----------
+\thispagestyle{fancy}
+\begin{minipage}[c]{0.38\textwidth}
+  \includegraphics[width=\linewidth]{wortmarke.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.56\textwidth}\raggedleft
+  {\Large\bfseries Die Größen hinter der Auswertung}\\[0.4ex]
+  {\color{grau}Fleck, CEP50, Rayleigh-σ, mrad, MOA und Lage –\\ was Groupie und GroupieTour berechnen und warum}
+\end{minipage}
+
+\vspace{0.6ex}{\color{rot}\rule{\textwidth}{1.2pt}}\vspace{0.4ex}
+
+Dieses Blatt ist für alle, die genauer wissen wollen, was hinter den Zahlen steht. Für das Schießen
+selbst braucht man es nicht: Groupie zeigt den \textbf{Fleck} und die \textbf{Lage}, und das reicht.
+Alle Formeln hier sind genau die, mit denen das Programm rechnet.
+
+% ---------- 1 ----------
+\section{Zwei verschiedene Dinge: Streuung und Lage}
+
+\begin{wrapfigure}{r}{0.42\textwidth}
+\vspace{-3ex}\centering
+\begin{tikzpicture}[scale=0.62]
+  \foreach \cx/\lab in {0/{eng, aber daneben},4.6/{mittig, aber weit}} {
+    \begin{scope}[shift={(\cx,0)}]
+      \foreach \r in {0.6,1.2,1.8} \draw[linie] (0,0) circle (\r);
+      \draw[grau,thin] (-0.25,0)--(0.25,0) (0,-0.25)--(0,0.25);
+      \node[font=\footnotesize,color=grau] at (0,-2.35) {\lab};
+    \end{scope}}
+  \begin{scope}[shift={(0.8,0.75)}]
+    \treffer{(0.08,0.1),(-0.12,0.05),(0.05,-0.13),(0.14,0.12),(-0.06,-0.08)}
+  \end{scope}
+  \begin{scope}[shift={(4.6,0)}]
+    \treffer{(0.9,0.6),(-1.1,0.3),(0.2,-1.2),(-0.5,1.1),(0.6,-0.5)}
+  \end{scope}
+\end{tikzpicture}
+\vspace{-2ex}
+\end{wrapfigure}
+
+Jede Scheibe enthält zwei voneinander unabhängige Informationen:
+\begin{itemize}
+  \item \textbf{Streuung} (Präzision): wie eng die Treffer beieinander liegen – unabhängig davon, wo.
+    Das ist Übungssache, und dafür steht der \emph{Fleck}.
+  \item \textbf{Lage}: wo der Mittelpunkt der Gruppe relativ zum Haltepunkt sitzt. Das hängt vor
+    allem an der Visierung.
+\end{itemize}
+Die Streuung wird deshalb immer um den \textbf{Gruppenmittelpunkt} gemessen, nicht um die
+Scheibenmitte. Eine enge Gruppe am Rand hat einen kleinen Fleck – sie liegt nur falsch.
+
+Koordinaten: Nach der Kalibrierung kennt Groupie jeden Treffer $i$ als Punkt $(x_i, y_i)$ in Millimetern,
+mit dem Haltepunkt als Ursprung, $x$ nach rechts und $y$ nach oben. Der Gruppenmittelpunkt ist
+\[
+  \bar x = \frac1n\sum_{i=1}^n x_i, \qquad \bar y = \frac1n\sum_{i=1}^n y_i .
+\]
+
+% ---------- 2 ----------
+\section{Das Modell: kreisförmige Normalverteilung und Rayleigh}
+
+Groupie geht davon aus, dass die Abweichungen nach rechts/links und nach oben/unten unabhängig und
+normalverteilt sind, mit derselben Standardabweichung $\sigma$ in beiden Richtungen. Die Treffer bilden
+dann im Mittel eine runde Wolke, dicht in der Mitte und nach außen dünner.
+
+Interessant ist der \textbf{Abstand} $r$ eines Treffers vom Gruppenmittelpunkt. Er folgt der
+\textbf{Rayleigh-Verteilung}. Ihr wichtigstes Ergebnis ist der Anteil der Schüsse innerhalb eines Kreises
+mit Radius $R$:
+\[
+  P(r \le R) \;=\; 1 - e^{-R^2/(2\sigma^2)} .
+\]
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=8.2cm,height=4.1cm,axis lines=left,xmin=0,xmax=3.6,ymin=0,ymax=0.7,
+  xlabel={Abstand vom Gruppenmittelpunkt in Einheiten von $\sigma$},ylabel={Häufigkeit},
+  xtick={0,1,1.177,2,3},xticklabels={0,1,,2,3},ytick=\empty,
+  label style={font=\footnotesize},tick label style={font=\footnotesize},
+  axis line style={grau},every axis label/.append style={color=grau}]
+  \addplot[draw=none,fill=rot!18,domain=0:1.1774,samples=60] {x*exp(-x^2/2)} \closedcycle;
+  \addplot[very thick,anthrazit,domain=0:3.6,samples=120] {x*exp(-x^2/2)};
+  \draw[rot,thick] (axis cs:1.1774,0)--(axis cs:1.1774,0.586);
+  \node[font=\footnotesize,rot,anchor=west] at (axis cs:1.25,0.64) {CEP50 $=1{,}177\,\sigma$};
+  \node[font=\footnotesize,anchor=west,color=grau] at (axis cs:0.12,0.12) {50\,\%};
+  \node[font=\footnotesize,anchor=west,color=grau] at (axis cs:1.75,0.12) {50\,\%};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\vspace{-1ex}
+Die Kurve beginnt bei null, obwohl die Wolke in der Mitte am dichtesten ist: Ganz nah am Mittelpunkt ist
+einfach wenig \emph{Fläche}. Der häufigste Abstand ist genau $\sigma$.
+
+% ---------- 3 ----------
+\section{σ aus wenigen Treffern schätzen}
+
+Groupie schätzt $\sigma$ aus den Abständen der Treffer zum Gruppenmittelpunkt
+(„Closed Form Precision“, wie schon im Vorgänger Shooty):
+\[
+  \hat\sigma \;=\; \sqrt{\frac{1}{2}\sum_{i=1}^n r_i^2}\;\cdot\;\frac{\Gamma(n-1)}{\Gamma\!\left(n-\tfrac12\right)},
+  \qquad r_i^2 = (x_i-\bar x)^2 + (y_i-\bar y)^2 .
+\]
+Der erste Faktor ist die übliche Streuungsformel. Der zweite (mit der Gammafunktion $\Gamma$) gleicht aus,
+dass man bei wenigen Treffern sonst systematisch einen etwas falschen Wert erhielte: Der Gruppenmittelpunkt
+ist ja selbst aus denselben Treffern berechnet, und eine Wurzel aus einem Mittelwert ist im Mittel nicht
+die Wurzel des wahren Werts. Mit der Korrektur trifft $\hat\sigma$ den wahren Wert \emph{im Mittel} genau
+(„erwartungstreu“) – schon ab 2 Treffern.
+
+In der Expertenansicht steht dieser Wert als \textbf{Streuung σ}. Er gilt \emph{je Richtung}: rund zwei
+Drittel der Treffer liegen seitlich innerhalb von $\pm\sigma$ um den Gruppenmittelpunkt, ebenso in der Höhe.
+
+% ---------- 4 ----------
+\section{CEP50 und der Fleck}
+
+\begin{wrapfigure}{r}{0.36\textwidth}
+\vspace{-4ex}\centering
+\begin{tikzpicture}[scale=0.55]
+  \fill[rot!10] (0,0) circle (1.1774);
+  \draw[rot,very thick] (0,0) circle (1.1774);
+  \foreach \p in {(2.04,-2.56),(0.42,-0.57),(-0.45,-0.22),(-2.02,-0.23),(-0.87,3.32),(0.23,-0.35),(-0.28,-0.67),(-1.06,-0.39),(0.48,-0.24),(0.96,-0.20),(0.02,1.55),(0.55,-0.51),(-0.18,0.54),(1.94,-0.27),(-0.24,1.00),(-0.89,-0.29),(0.88,0.58),(0.09,0.67),(-2.83,1.02),(-0.96,-1.67),(0.28,0.70),(-0.44,-1.08),(0.03,-0.05),(1.41,0.75),(0.19,1.11),(-0.21,-0.93),(0.58,0.58),(-0.21,-0.78),(0.23,-2.49),(0.69,0.49),(-1.64,0.06),(-0.96,0.76),(-2.03,-0.91),(0.71,1.16),(-2.16,-0.50),(0.33,-0.61),(1.59,-1.19),(0.35,-1.05),(1.41,-0.02),(-0.37,-1.72),(1.68,0.75),(0.75,1.14),(0.35,-0.64),(-0.80,-0.80),(1.37,-1.46),(-0.60,-0.32),(0.22,0.58),(-1.25,-1.73),(-0.00,1.21),(0.76,0.22),(-0.32,0.29),(-0.24,0.82),(-0.79,0.13),(-0.11,0.54),(0.22,2.55),(1.50,1.50),(-2.04,-0.34),(-0.61,0.53),(-2.28,1.17),(1.07,-1.30)}
+    \fill[anthrazit] \p circle (0.075);
+  \draw[rot,thick,{Stealth[length=4pt]}-{Stealth[length=4pt]}] (-1.1774,-3.2)--(1.1774,-3.2);
+  \draw[rot,thin] (-1.1774,-3.35)--(-1.1774,-0.2) (1.1774,-3.35)--(1.1774,-0.2);
+  \node[rot,font=\footnotesize,below] at (0,-3.25) {Fleck $=2\cdot$CEP50};
+\end{tikzpicture}
+\vspace{-1ex}
+\end{wrapfigure}
+
+Der \textbf{CEP50} („Circular Error Probable“, 50\,\%) ist der Radius des Kreises um den
+Gruppenmittelpunkt, in dem \emph{die Hälfte aller Schüsse} landet. Aus der Formel in Abschnitt~2 mit
+$P = 0{,}5$ folgt
+\[
+  \text{CEP50} = \hat\sigma\sqrt{2\ln 2} \approx 1{,}177\,\hat\sigma .
+\]
+Der \textbf{Fleck} ist der \emph{Durchmesser} dieses Kreises:
+\[
+  \text{Fleck} = 2\cdot\text{CEP50} \approx 2{,}355\,\hat\sigma .
+\]
+Warum gerade die Hälfte? Weil das die anschaulichste Aussage ist: „Jeder zweite Schuss liegt in einem
+Kreis dieser Größe.“ Ein Kreis für 90\,\% wäre stark von einzelnen Ausreißern abhängig und bei 5 Treffern
+kaum sinnvoll zu schätzen. Allgemein gilt $\text{CEP}(p)=\hat\sigma\sqrt{-2\ln(1-p)}$.
+
+Im Bild links (60 simulierte Treffer) liegen 33 im roten Kreis – erwartet sind 30.
+
+\begin{merke}
+\textbf{Wichtig:} Der Fleck ist eine \emph{Schätzung der Gruppengröße, die du auf Dauer schießt} – nicht
+das Maß der zufällig gerade getroffenen Löcher. Deshalb ist er bei 3 und bei 20 Treffern dieselbe Größe und
+direkt vergleichbar. Die Hüllkurve um die Treffer in Groupie ist dagegen nur eine optische Hilfe.
+\end{merke}
+
+% ---------- 5 ----------
+\section{Wie genau ist der Fleck?}
+
+Aus wenigen Treffern lässt sich $\sigma$ nur ungefähr bestimmen. Die relative Unsicherheit (eine
+Standardabweichung) beträgt näherungsweise
+\[
+  \frac{\Delta\hat\sigma}{\hat\sigma} \approx \frac{1}{2\sqrt{n-1}} .
+\]
+Groupie zeigt sie unter dem Fleck an („± 25\,\% bei 5 Treffern“); in GroupieTour ist sie als grauer
+Balken an jedem Punkt der Fleck-Kurve zu sehen.
+
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Treffer $n$ & 2 & 3 & 5 & 10 & 20 \\
+\midrule
+Unsicherheit des Flecks & $\pm 50\,\%$ & $\pm 35\,\%$ & $\pm 25\,\%$ & $\pm 17\,\%$ & $\pm 11\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Praktisch heißt das: Zwei Serien mit je 5 Treffern, deren Fleck sich um 20\,\% unterscheidet, sind
+\emph{nicht} verschieden gut – das ist im Rahmen des Zufalls. Erst viele Serien zeigen einen echten Trend.
+Darum fasst GroupieTour die Serien zusammen (Abschnitt~9).
+
+% ---------- 6 ----------
+\section{Weitere Kennzahlen in der Expertenansicht}
+
+\begin{wrapfigure}{r}{0.33\textwidth}
+\vspace{-3.5ex}\centering
+\begin{tikzpicture}[scale=0.95]
+  \def\pts{(0.39,0.55),(0.11,-0.64),(-0.07,-0.74),(0.44,1.59),(-0.11,-0.37),(0.87,0.61),(0.49,-0.68),(0.35,0.94),(-0.96,-0.21),(-1.52,-1.04)}
+  \draw[linie,dashed] (-1.52,-1.04) rectangle (0.87,1.59);
+  \draw[rot,thick] (-1.52,-1.04)--(0.44,1.59);
+  \draw[grau,thin] (0,0) circle (0.98);
+  \fill[grau] (0,0) circle (0.04);
+  \foreach \p in \pts \fill[anthrazit] \p circle (0.065);
+  \node[font=\scriptsize,rot,rotate=53] at (-0.75,0.55) {Ausdehnung};
+  \node[font=\scriptsize,color=grau] at (-0.32,1.78) {Breite};
+  \node[font=\scriptsize,color=grau,rotate=90] at (1.07,0.27) {Höhe};
+  \node[font=\scriptsize,color=grau] at (0.4,-1.25) {mittl. Radius};
+\end{tikzpicture}
+\vspace{-2ex}
+\end{wrapfigure}
+
+\textbf{Mittlerer Radius} – der durchschnittliche Abstand der Treffer vom Gruppenmittelpunkt, ohne Modell
+direkt aus den Treffern gerechnet. Bei einer kreisförmigen Normalverteilung ist er im Mittel
+$\sqrt{\pi/2}\,\sigma \approx 1{,}25\,\sigma$, also etwas größer als der CEP50.
+
+\textbf{Ausdehnung} – der größte Abstand zweier Treffer, Lochmitte zu Lochmitte (englisch
+„Extreme Spread“). Das ist das klassische Maß „Gruppe von 32\,mm“. Es hat einen Haken: Es
+\emph{wächst mit der Trefferzahl}, weil mehr Schüsse mehr Gelegenheit für einen Ausreißer bieten:
+
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Treffer $n$ & 3 & 5 & 10 & 20 \\
+\midrule
+mittlere Ausdehnung & $2{,}4\,\sigma$ & $3{,}1\,\sigma$ & $3{,}8\,\sigma$ & $4{,}5\,\sigma$ \\
+Fleck & $2{,}35\,\sigma$ & $2{,}35\,\sigma$ & $2{,}35\,\sigma$ & $2{,}35\,\sigma$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Eine 10er-Gruppe ist also nicht „schlechter“ als eine 5er-Gruppe, nur weil ihre Ausdehnung größer ist.
+Der Fleck hat dieses Problem nicht – deshalb ist er die Hauptzahl.
+
+\textbf{Breite × Höhe} – Maße des kleinsten achsparallelen Rechtecks um alle Treffer. Ist die Höhe
+über mehrere Serien deutlich größer als die Breite, streut man eher vertikal – das kann z.\,B. auf
+Atmung oder ungleichmäßigen Griffdruck hindeuten.
+
+% ---------- 7 ----------
+\section{Winkelmaße: mrad und MOA}
+
+Ein Fleck von 40\,mm auf 25\,m ist etwas anderes als 40\,mm auf 50\,m. Um Ergebnisse über verschiedene
+Entfernungen zu vergleichen, rechnet man die Größe in einen \textbf{Winkel} um. Groupie zeigt dafür
+\textbf{Fleck als Winkel}, sobald die Entfernung angegeben ist.
+
+\begin{center}
+\begin{tikzpicture}[scale=1]
+  \coordinate (A) at (0,0); \coordinate (B) at (8,0.9); \coordinate (C) at (8,-0.9);
+  \draw[grau] (A)--(B) (A)--(C);
+  \draw[rot,very thick] (B)--(C);
+  \draw[grau,dashed] (2.9,0)--(8,0);
+  \draw[grau] ({2.2*cos(6.42)},{2.2*sin(6.42)}) arc (6.42:-6.42:2.2);
+  \node[font=\footnotesize,color=grau] at (2.6,0) {$\alpha$};
+  \node[font=\footnotesize,rot,anchor=west] at (8.1,0) {Fleck $d$};
+  \draw[grau,{Stealth[length=4pt]}-{Stealth[length=4pt]}] (0,-0.9)--(8,-0.9);
+  \node[font=\footnotesize,color=grau,fill=white] at (4,-0.9) {Entfernung $L$};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{mrad} (Milliradiant): $\alpha = d/L$, mit $d$ in mm und $L$ in m. Sehr bequem:
+    \emph{1\,mrad = 1\,mm pro Meter Entfernung}, also 25\,mm auf 25\,m, 100\,mm auf 100\,m.
+  \item \textbf{MOA} („Minute of Angle“, Winkelminute = $1/60$ Grad): Groupie rechnet
+    $\alpha_{\text{MOA}} = 60\cdot\frac{180}{\pi}\cdot\arctan(d/L)$. Faustregel: 1\,MOA $\approx$ 1\,Zoll
+    auf 100\,Yards; $1\,\text{mrad}\approx 3{,}44\,\text{MOA}$.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Entfernung & 10\,m & 25\,m & 50\,m & 100\,m \\
+\midrule
+1\,mrad entspricht & 10\,mm & 25\,mm & 50\,mm & 100\,mm \\
+1\,MOA entspricht & 2,9\,mm & 7,3\,mm & 14,5\,mm & 29,1\,mm \\
+\bottomrule
+\end{tabular}
+\end{center}
+Beide Einheiten sind auch die, in denen Zielfernrohre und viele Visiere verstellt werden („ein Klick =
+1/4\,MOA“ oder „0,1\,mrad“). Wie viel ein Klick bei der eigenen Visierung ausmacht, steht in deren
+Anleitung; Groupie gibt die Lage bewusst in Millimetern an.
+
+% ---------- 8 ----------
+\section{Die Lage – und wann sie mehr als Zufall ist}
+
+\begin{wrapfigure}{r}{0.34\textwidth}
+\vspace{-3.5ex}\centering
+\begin{tikzpicture}[scale=0.55]
+  \foreach \r in {1,2,3} \draw[linie] (0,0) circle (\r);
+  \draw[grau,thin] (-0.35,0)--(0.35,0) (0,-0.35)--(0,0.35);
+  \begin{scope}[shift={(-1.1,-1.6)}]
+    \fill[rot!10] (0,0) circle (0.85);
+    \treffer{(0.4,0.3),(-0.5,0.2),(0.2,-0.6),(-0.3,-0.4),(0.5,-0.1),(-0.2,0.6)}
+    \fill[rot] (0,0) circle (0.1);
+  \end{scope}
+  \draw[rot,thick,-{Stealth[length=5pt]}] (0,0)--(-1.0,-1.48);
+  \node[font=\scriptsize,color=grau,align=left,anchor=west] at (0.15,-2.05) {Versatz\\$(\bar x,\bar y)$};
+\end{tikzpicture}
+\vspace{-2ex}
+\end{wrapfigure}
+
+Die \textbf{Lage} ist der Gruppenmittelpunkt $(\bar x,\bar y)$, in Worten ausgegeben
+(„14\,mm links, 23\,mm tief“). Auch eine perfekt eingestellte Visierung liefert nie genau $(0,0)$ – der
+Mittelpunkt aus wenigen Treffern wackelt zufällig. Sein \textbf{Standardfehler} ist $\sigma/\sqrt n$:
+Bei 5 Treffern und $\sigma = 17\,\text{mm}$ also rund 8\,mm je Richtung.
+
+Ob der Versatz echt ist, prüft Groupie mit einem statistischen Test (F-Test für eine kreisförmige
+Normalverteilung mit unbekanntem $\sigma$). Mit $s^2 = \sum r_i^2 / \bigl(2(n-1)\bigr)$ und dem Abstand
+$D = \sqrt{\bar x^2+\bar y^2}$ ist die Wahrscheinlichkeit, einen mindestens so großen Versatz rein zufällig zu
+bekommen,
+\[
+  p = \left(1 + \frac{n D^2}{2(n-1)\,s^2}\right)^{-(n-1)} .
+\]
+Ist $p < 0{,}05$ \emph{und} sind es mindestens 5 Treffer, meldet Groupie „Die Gruppe liegt deutlich neben der
+Mitte – das ist mehr, als der Zufall erklärt“. Sonst: „kann bei dieser Streuung noch Zufall sein“. Die
+Expertenansicht zeigt den $p$-Wert dazu.
+
+\begin{merke}
+Eine einzelne Serie ist fast nie ein guter Grund, die Visierung zu verstellen. Erst wenn
+\emph{mehrere} Serien in dieselbe Richtung zeigen, lohnt sich das – genau dafür ist GroupieTour da.
+\end{merke}
+
+% ---------- 9 ----------
+\section{Was GroupieTour daraus macht}
+
+GroupieTour liest die gespeicherten Ergebnisbilder ein. In jedem Bild stecken die Treffer selbst (im
+PNG und als QR-Code), daher rechnet Tour jede Serie mit denselben Formeln neu.
+
+\begin{itemize}
+  \item \textbf{Fleck über die Zeit:} Jeder Punkt ist eine Serie, der graue Balken ihre Unsicherheit.
+    Die rote \textbf{Trendlinie} ist ein gleitender \emph{Median} über jeweils 5 Serien (die Serie selbst
+    und je 2 davor und danach). Der Median statt des Mittelwerts sorgt dafür, dass ein einzelner
+    verpatzter Tag die Linie kaum verbiegt.
+  \item \textbf{Fleck anfangs / zuletzt:} der Median der ersten bzw.\ letzten (bis zu) 5 Serien.
+  \item \textbf{Mittlere Lage:} Mittelwert der Serien-Mittelpunkte, \emph{gewichtet nach Trefferzahl}
+    (eine 10er-Serie zählt doppelt so viel wie eine 5er-Serie). Ihre Unsicherheit wird aus der Streuung
+    der Serien-Mittelpunkte untereinander geschätzt. Sie enthält damit auch die Schwankung von Tag zu Tag
+    (Licht, Tagesform, Munitionslos) und ist ehrlicher als eine Rechnung, die nur die Streuung innerhalb
+    der Serien kennt. Erst bei weniger als 3 Serien wird ersatzweise $\sigma/\sqrt{N}$ über alle $N$ Treffer
+    genommen.
+  \item \textbf{Rot markiert} wird eine Lage-Abweichung nur, wenn sie zugleich
+    \emph{statistisch sicher} ist (mindestens das Zweifache ihrer Unsicherheit) \emph{und praktisch relevant}
+    (mindestens 5\,mm und mindestens 10\,\% des typischen Flecks). So wird weder eine zufällige noch eine
+    bedeutungslos kleine Abweichung hervorgehoben.
+  \item \textbf{Gesamtbild:} Alle Treffer aller gewählten Serien übereinandergelegt, mit einem gemeinsamen
+    Fleck. Dieser ist meist \emph{größer} als der typische Fleck einer Serie, weil die Gruppen von Tag zu Tag
+    auch etwas wandern. Der Unterschied ist ein Maß für diese Schwankung.
+  \item \textbf{Vergleiche} (Waffe, Munition, Anschlag …) zeigen pro Gruppe die einzelnen Serien als Punkte.
+    Gruppen mit weniger als 5 Serien sind blass dargestellt – dort ist noch Vorsicht geboten (siehe Abschnitt~5).
+  \item \textbf{Visierverstellung:} Steht in der Notiz einer Serie das Wort „Visier“, erscheint im Diagramm
+    eine Marke. Antippen zeigt nur die Serien ab dieser Verstellung – damit die alte Einstellung die neue
+    mittlere Lage nicht verfälscht.
+\end{itemize}
+
+% ---------- 10 ----------
+\section{Kalibrierung und Ringwertung in Kürze}
+
+\textbf{Kalibrierung:} Die vier angetippten Punkte auf dem Außenrand von Ring 5 (bei 12, 3, 6 und 9 Uhr)
+liegen auf der echten Scheibe auf einem Kreis mit bekanntem Radius. Daraus bestimmt Groupie eine
+\emph{projektive Abbildung} (Homographie) vom Foto auf die Scheibe. Sie gleicht Maßstab, Drehung und
+Schrägaufnahme aus – das Foto muss also nicht genau von vorn gemacht sein. Bei einer „anderen Scheibe“ mit
+bekannter Strecke wird nur Maßstab und Richtung bestimmt; dort wirkt sich Schräglage aus.
+
+\textbf{Ringwertung:} Ein Treffer zählt den höchsten Ring, den der \emph{Lochrand} berührt
+(Abstand der Lochmitte minus halbes Kaliber $\le$ Ringradius) – so wie bei der Auswertung mit dem Auge.
+
+\begin{merke}
+\textbf{Kurz zusammengefasst}
+\begin{itemize}[leftmargin=1.1em]
+  \item Fleck $= 2\cdot\text{CEP50} \approx 2{,}35\,\sigma$: Durchmesser des Kreises, in dem jeder zweite
+    Schuss landet – um den Gruppenmittelpunkt, unabhängig von der Trefferzahl.
+  \item Bei 5 Treffern ist er nur auf etwa $\pm 25\,\%$ genau. Trends zeigen sich erst über viele Serien.
+  \item Lage = Gruppenmittelpunkt. Ob sie mehr als Zufall ist, sagt der Test; verstellt wird erst nach
+    mehreren übereinstimmenden Serien.
+  \item mrad und MOA machen Ergebnisse verschiedener Entfernungen vergleichbar: 1\,mrad = 1\,mm je m.
+\end{itemize}
+\end{merke}
+
+\end{document}
