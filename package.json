@@ -18,7 +18,8 @@
     "preview": "vite preview",
     "preview:tour": "vite preview --config vite.tour.config.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:website": "bash scripts/website-bauen.sh"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

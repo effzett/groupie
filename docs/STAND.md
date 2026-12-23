@@ -108,3 +108,21 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   Beim Hochladen jeweils den ganzen Ordnerinhalt ersetzen (inkl. `.htaccess` bei Tour), `.map`-Dateien weglassen.
 - `groupie/test/` + `groupie/tourtest/`: seit 22.12.2026 Stand 0.15.8 / 0.6.2 als „Testversion“ für die Mitglieder (vorher 0.10.2).
 - Noch offen: Link auf der Infoseite `groupie/`, Hinweisseite in `test/`, Info an Mitglieder, dann Version 1.0.0.
+
+## Staging mit drei Zweigen (ab 23.12.2026) – gilt ab jetzt
+
+| Stufe | Zweig | Server-Ordner unter `groupie/` | Wer |
+|---|---|---|---|
+| Entwicklung | `entwicklung` | `test2/` + `tourtest2/` | Frank |
+| Qualitätskontrolle (Prerelease) | `test` | `test/` + `tourtest/` | Testmitglieder |
+| Produktion (Release) | `main` | `groupie/` + `tour/` + Infoseite | alle |
+
+- Gearbeitet wird nur auf `entwicklung`. Weitergegeben wird nur vorwärts, als fast-forward:
+  „zum Testen geben“ = `entwicklung` → `test`, „freigeben“ = `test` → `main`.
+- Infoseite, Video und Hosting-Hinweise liegen in `website/` (kommen mit `main` auf den Server).
+  Änderungen an der Infoseite laufen also auch durch die Stufen.
+- `npm run build:website` (`scripts/website-bauen.sh`) baut jede Stufe aus dem committeten Stand ihres
+  Zweigs (über `git worktree` in `.tmp/`) und legt den kompletten Server-Ordner nach `site/groupie/`
+  (ohne `.map`). Diesen Inhalt nach `vfs93ev/groupie/` kopieren bzw. hochladen.
+- `website/README.txt` liegt mit im Server-Ordner: was bei einem Umzug zu tun ist (`.htaccess`/WASM, HTTPS).
+- Der Ordner `vfs93ev/groupie/Footage` (Rohmaterial fürs Video) ist nicht Teil des Builds.

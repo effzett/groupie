@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17181C">
+<title>Groupie – demnächst</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='38' fill='none' stroke='%23D8432B' stroke-width='17'/%3E%3C/svg%3E">
+<style>
+  :root { --rot:#D8432B; --anthrazit:#17181C; --creme:#F4EFE6; --grau:#5F594F; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--creme); color:var(--anthrazit); font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; line-height:1.55; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+  header { text-align:center; margin-bottom: 36px; }
+  .wm { height: 64px; width:auto; }
+  .motto { margin: 10px 0 0; color: var(--grau); font-size: 18px; }
+  .band { display:inline-block; margin-top: 18px; padding: 6px 14px; border-radius: 999px; background: var(--anthrazit); color: var(--creme); font-size: 14px; font-weight: 600; }
+  h2 { font-size: 22px; margin: 40px 0 10px; }
+  p { margin: 0 0 12px; }
+  .karte { background:#fff; border-radius: 16px; padding: 24px; display:flex; flex-wrap:wrap; gap: 20px; align-items:center; }
+  .grafik { flex: 1 1 280px; max-width: 360px; height:auto; }
+  .karte .text { flex: 1 1 260px; }
+  ol { padding-left: 22px; margin: 0; }
+  ol li { margin-bottom: 8px; }
+  .vorteile { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 8px; }
+  .vorteile div { background:#fff; border-radius: 12px; padding: 16px; }
+  .vorteile b { display:block; margin-bottom: 4px; }
+  .zurueck { display:inline-block; margin-top: 40px; color: var(--grau); }
+  footer { margin-top: 48px; font-size: 13px; color: var(--grau); }
+  .test { margin: 0 0 8px; background: var(--anthrazit); color: var(--creme); border-radius: 16px; padding: 20px 22px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: space-between; }
+  .test p { margin: 0; flex: 1 1 320px; }
+  .test b { color: #FFB4A6; }
+  .test a { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 20px; border-radius: 12px; background: var(--rot); color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .test a:hover { background: #B8361F; }
+  .schritte li { margin-bottom: 14px; }
+  .kalib { display:flex; flex-wrap:wrap; gap: 8px 24px; align-items:flex-start; margin-top: 8px; }
+  .kalib > div { flex: 1 1 280px; }
+  .kalib p { margin: 0 0 8px; }
+  .reihe { background:#fff; border-radius: 10px; padding: 8px 12px; }
+  .reihe b { color: var(--rot); }
+  .skizze { flex: 0 1 280px; width: 100%; max-width: 280px; }
+  .tipp { background:#fff; border-left: 5px solid var(--rot); border-radius: 10px; padding: 14px 16px; margin: 4px 0 14px; }
+  .hinweis { color: var(--grau); font-size: 15px; }
+  .video { position: relative; display: block; width: 100%; border: 0; padding: 0; margin: 4px 0 8px; border-radius: 16px; overflow: hidden; background: var(--anthrazit); cursor: pointer; aspect-ratio: 1920 / 1314; }
+  .video img, .video video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .video .play { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(23,24,28,0.35); color: #fff; font-weight: 700; font-size: 18px; }
+  .video .play span.knopf { width: 84px; height: 84px; border-radius: 50%; background: var(--rot); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .video .play span.knopf::after { content: ""; margin-left: 8px; border-left: 28px solid #fff; border-top: 17px solid transparent; border-bottom: 17px solid transparent; }
+  .video .play span.text { background: rgba(23,24,28,0.75); padding: 6px 14px; border-radius: 999px; }
+  .videobox { max-width: 460px; }
+  .video .play span.knopf { width: 64px; height: 64px; }
+  .video .play span.knopf::after { border-left-width: 22px; border-top-width: 13px; border-bottom-width: 13px; margin-left: 6px; }
+  .videohinweis { color: var(--grau); font-size: 14px; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg class="wm" viewBox="-20 -760 4318 1010" role="img" aria-label="Groupie"><path fill="#17181C" d="M770 -439H559Q559 -482 521.0 -508.5Q483 -535 429 -535Q351 -535 311.0 -493.5Q271 -452 271 -376V-312Q271 -236 311.0 -194.5Q351 -153 429 -153Q483 -153 521.0 -178.5Q559 -204 559 -244H403V-384H770V0H656L634 -68Q540 12 388 12Q217 12 131.0 -77.5Q45 -167 45 -344Q45 -519 142.5 -609.5Q240 -700 420 -700Q519 -700 598.0 -670.0Q677 -640 723.5 -581.5Q770 -523 770 -439Z M1273 -529V-362H1209Q1147 -362 1119.5 -330.0Q1092 -298 1092 -235V0H893V-528H1056L1069 -448Q1087 -494 1126.0 -517.5Q1165 -541 1214 -541Q1237 -541 1255.0 -535.5Q1273 -530 1273 -529Z M2387 0 2374 -80Q2343 -37 2292.5 -12.5Q2242 12 2186 12Q2094 12 2048.0 -39.0Q2002 -90 2002 -186V-528H2201V-210Q2201 -176 2218.5 -155.5Q2236 -135 2268 -135Q2305 -135 2328.0 -159.0Q2351 -183 2351 -218V-528H2550V0Z M3242 -263Q3242 -127 3184.0 -57.5Q3126 12 3019 12Q2927 12 2871 -48V197H2672V-528H2834L2851 -453Q2909 -540 3019 -540Q3126 -540 3184.0 -470.0Q3242 -400 3242 -263ZM2869 -281V-248Q2869 -198 2891.0 -166.5Q2913 -135 2957 -135Q3043 -135 3043 -238V-291Q3043 -393 2957 -393Q2913 -393 2891.0 -362.0Q2869 -331 2869 -281Z M3345 -590V-725H3544V-590ZM3345 0V-528H3544V0Z M4242 -264V-230H3846Q3846 -173 3871.5 -144.0Q3897 -115 3952 -115Q4002 -115 4025.5 -136.0Q4049 -157 4049 -192H4242Q4242 -96 4169.0 -42.0Q4096 12 3956 12Q3809 12 3728.0 -56.5Q3647 -125 3647 -264Q3647 -400 3726.0 -470.0Q3805 -540 3944 -540Q4089 -540 4165.5 -472.0Q4242 -404 4242 -264ZM3847 -324H4041Q4041 -365 4017.5 -389.0Q3994 -413 3952 -413Q3858 -413 3847 -324Z"/><circle class="ring" cx="1610" cy="-264" r="218" fill="none" stroke="#D8432B" stroke-width="116"/><g class="loch" fill="#17181C"><circle cx="1597" cy="-264" r="40"/><circle cx="1659" cy="-298" r="40"/><circle cx="1624" cy="-209" r="40"/><circle cx="1548" cy="-230" r="40"/><circle cx="1673" cy="-223" r="40"/></g></svg>
+  <p class="motto">Hauptsache, die Gruppe stimmt.</p>
+  <span class="band">In Arbeit – kommt demnächst</span>
+</header>
+
+<section class="test" aria-label="Vorabversion testen">
+  <p><b>Jetzt ausprobieren:</b> Eine erste, noch nicht ganz fertige Version von Groupie ist da. Bitte testet sie mit einem Foto eurer Scheibe – am Handy oder am Rechner – und gebt Frank Bescheid, was gut klappt, was hakt und was euch fehlt.</p>
+  <a href="test/">Vorabversion testen →</a>
+</section>
+
+<h2>Worum geht es?</h2>
+<div class="karte">
+  <svg class="grafik" viewBox="0 0 345 222" role="img" aria-label="Zielscheibe: die Gruppe sitzt oben rechts neben der Mitte; ein roter Kreis zeigt die Streuung, ein Pfeil die Lage">
+<defs><marker id="pf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5F594F"/></marker></defs>
+<circle cx="105" cy="110" r="100" fill="#fff" stroke="#17181C" stroke-width="3"/><circle cx="105" cy="110" r="90" fill="none" stroke="#17181C" stroke-opacity=".35" stroke-width="2"/><circle cx="105" cy="110" r="72" fill="none" stroke="#17181C" stroke-opacity=".35" stroke-width="2"/><circle cx="105" cy="110" r="54" fill="none" stroke="#17181C" stroke-opacity=".35" stroke-width="2"/><circle cx="105" cy="110" r="36" fill="none" stroke="#17181C" stroke-opacity=".35" stroke-width="2"/><circle cx="105" cy="110" r="18" fill="none" stroke="#17181C" stroke-opacity=".35" stroke-width="2"/>
+<path d="M97 110h16M105 102v16" stroke="#17181C" stroke-width="2.5"/>
+<path d="M109 106 L134 81" stroke="#5F594F" stroke-width="3" marker-end="url(#pf)"/>
+<circle cx="148" cy="73" r="30" fill="none" stroke="#D8432B" stroke-width="4" stroke-dasharray="8 5"/><circle cx="145" cy="70" r="6.5" fill="#17181C" stroke="#fff" stroke-width="2"/><circle cx="159" cy="62" r="6.5" fill="#17181C" stroke="#fff" stroke-width="2"/><circle cx="151" cy="82" r="6.5" fill="#17181C" stroke="#fff" stroke-width="2"/><circle cx="134" cy="78" r="6.5" fill="#17181C" stroke="#fff" stroke-width="2"/><circle cx="162" cy="79" r="6.5" fill="#17181C" stroke="#fff" stroke-width="2"/>
+<path d="M178 64 L222 46" stroke="#D8432B" stroke-width="1.5"/>
+<path d="M122 94 L222 128" stroke="#5F594F" stroke-width="1.5"/>
+<text x="226" y="44" font-size="15" font-weight="700" fill="#D8432B">Streuung</text>
+<text x="226" y="62" font-size="13" fill="#17181C">= dein Können</text>
+<text x="226" y="132" font-size="15" font-weight="700" fill="#5F594F">Lage</text>
+<text x="226" y="150" font-size="13" fill="#17181C">= Visierung</text>
+</svg>
+  <div class="text">
+    <p>Auf jeder Scheibe stecken zwei verschiedene Dinge: <b>wie eng die Schüsse beieinander liegen</b> und <b>wo diese Gruppe auf der Scheibe sitzt</b>.</p>
+    <p>Die Enge der Gruppe ist Übungssache – das ist der kleine Fleck, um den es geht. Wo die Gruppe sitzt, hängt dagegen vor allem von der Einstellung der Visierung ab.</p>
+    <p>Groupie misst beides getrennt – so siehst du, was an deinem Ergebnis Übungssache ist und was Einstellungssache.</p>
+  </div>
+</div>
+
+<h2>So funktioniert es</h2>
+<ol class="schritte">
+  <li><b>Scheibe fotografieren</b> – möglichst gerade von vorn, die ganze Scheibe im Bild. Schräg oder gedreht ist nicht schlimm, Groupie rechnet das heraus.</li>
+  <li><b>Scheibe und Kaliber wählen.</b> Für unsere Standardscheibe „BDS Nr. 9“ einstellen.</li>
+  <li><b>Kalibrieren mit 4 Punkten.</b>
+    <div class="kalib">
+      <div>
+        <p>Tippe nacheinander auf die <b>äußere Linie von Ring 5</b> – das ist die Linie <b>zwischen der 5 und der 4</b>, also auf der Seite der 5, die vom Zentrum weg zeigt:</p>
+        <p class="reihe"><b>1</b> bei 12 Uhr (oben) · <b>2</b> bei 3 Uhr (rechts) · <b>3</b> bei 6 Uhr (unten) · <b>4</b> bei 9 Uhr (links)</p>
+        <p>„Oben“ heißt: die Seite, die beim Schießen oben war – auch wenn das Foto gedreht ist. Ist Ring 5 zerschossen, kannst du in Groupie einen anderen Ring wählen; dann gilt dessen äußere Linie.</p>
+        <p>Zum genauen Treffen Finger liegen lassen: Eine Lupe zeigt, was unter dem Finger liegt. Ein falsch gesetzter Punkt lässt sich mit <b>Punkt zurück</b> zurücknehmen.</p>
+      </div>
+      <svg class="skizze" viewBox="0 0 280 292" role="img" aria-label="Skizze: vier rote Punkte auf der äußeren Linie von Ring 5, also der Linie zwischen 5 und 4, bei 12, 3, 6 und 9 Uhr">
+      <rect x="2" y="2" width="276" height="276" rx="10" fill="#fff"/>
+      <circle cx="140" cy="140" r="71.5" fill="none" stroke="#EFE6D6" stroke-width="13"/><circle cx="140" cy="140" r="13" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="26" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="39" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="52" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="65" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="78" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="91" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="104" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="117" fill="none" stroke="#9A958C" stroke-width="1"/><circle cx="140" cy="140" r="130" fill="none" stroke="#9A958C" stroke-width="1"/>
+      <circle cx="140" cy="140" r="78" fill="none" stroke="#D8432B" stroke-width="2"/>
+      <text x="140.0" y="19.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">1</text><text x="263.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">1</text><text x="140.0" y="266.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">1</text><text x="16.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">1</text><text x="140.0" y="32.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">2</text><text x="250.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">2</text><text x="140.0" y="253.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">2</text><text x="29.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">2</text><text x="140.0" y="45.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">3</text><text x="237.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">3</text><text x="140.0" y="240.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">3</text><text x="42.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">3</text><text x="140.0" y="58.5" text-anchor="middle" font-size="8.5" fill="#77726A">4</text><text x="224.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#77726A">4</text><text x="140.0" y="227.5" text-anchor="middle" font-size="8.5" fill="#77726A">4</text><text x="55.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#77726A">4</text><text x="140.0" y="71.5" text-anchor="middle" font-size="8.5" fill="#77726A">5</text><text x="211.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#77726A">5</text><text x="140.0" y="214.5" text-anchor="middle" font-size="8.5" fill="#77726A">5</text><text x="68.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#77726A">5</text><text x="140.0" y="84.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">6</text><text x="198.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">6</text><text x="140.0" y="201.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">6</text><text x="81.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">6</text><text x="140.0" y="97.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">7</text><text x="185.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">7</text><text x="140.0" y="188.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">7</text><text x="94.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">7</text><text x="140.0" y="110.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">8</text><text x="172.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">8</text><text x="140.0" y="175.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">8</text><text x="107.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">8</text><text x="140.0" y="123.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">9</text><text x="159.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">9</text><text x="140.0" y="162.5" text-anchor="middle" font-size="8.5" fill="#ABA69D">9</text><text x="120.5" y="143.0" text-anchor="middle" font-size="8.5" fill="#ABA69D">9</text><circle cx="140" cy="62" r="3.6" fill="#D8432B"/><text x="153" y="58" text-anchor="middle" font-size="13" font-weight="800" fill="#D8432B">1</text><circle cx="218" cy="140" r="3.6" fill="#D8432B"/><text x="227" y="158" text-anchor="middle" font-size="13" font-weight="800" fill="#D8432B">2</text><circle cx="140" cy="218" r="3.6" fill="#D8432B"/><text x="127" y="232" text-anchor="middle" font-size="13" font-weight="800" fill="#D8432B">3</text><circle cx="62" cy="140" r="3.6" fill="#D8432B"/><text x="53" y="132" text-anchor="middle" font-size="13" font-weight="800" fill="#D8432B">4</text>
+      <text x="140" y="290" text-anchor="middle" font-size="11" fill="#6B6760">Rote Linie = Grenze zwischen 5 und 4</text>
+    </svg>
+    </div>
+  </li>
+  <li><b>Treffer setzen.</b> Jedes Einschussloch antippen. Ein versehentlich gesetzter Treffer lässt sich antippen und löschen, oder über „Rückgängig“ zurücknehmen. Zum Verschieben und Zoomen oben links auf <b>Bewegen</b> schalten, mit <b>Fertig</b> wird alles gegen versehentliche Änderungen gesperrt.<br>Groupie zeigt jetzt die Größe deiner Gruppe (den „Fleck“) und wo sie auf der Scheibe sitzt.</li>
+  <li><b>Teilen.</b> Mit „Teilen“ entsteht ein Bild mit Scheibe, Treffern und Auswertung – zum Verschicken per WhatsApp oder Mail oder zum Ablegen in den Fotos. Der <b>QR-Code</b> darauf speichert die Lage aller Treffer (bis zu <b>120</b>). Er übersteht auch das Verschicken per WhatsApp. Hebt euch die Bilder auf, die euch wichtig sind: spätere Auswerteprogramme werden sie wieder einlesen und zum Beispiel die Entwicklung über viele Serien zeigen können.</li>
+</ol>
+<div class="tipp"><b>Tipp: Bewegen und Setzen beliebig oft wechseln.</b> Oben links im Bild schaltest du jederzeit zwischen <b>Bewegen</b> und <b>Setzen</b> um – auch mitten in der Kalibrierung, die Punkte bleiben erhalten. Am sichersten geht es so: mit <b>Bewegen</b> zur Stelle schieben und heranzoomen, auf <b>Setzen</b> schalten und tippen, dann mit <b>Bewegen</b> zur nächsten Stelle. Zoomen mit zwei Fingern geht in beiden Modi.</div>
+<p class="hinweis"><b>Andere Scheibe:</b> Oben erscheint dann das Feld „Bekannte Strecke“. Dort eine Länge eintragen, die du auf der Scheibe kennst (z. B. den Durchmesser eines Rings), dann ihren Anfang und ihr Ende antippen und zuletzt deinen Haltepunkt. Hier wird die Perspektive nicht herausgerechnet – also möglichst gerade von vorn fotografieren.</p>
+
+<h2>Was dabei wichtig ist</h2>
+<div class="vorteile">
+  <div><b>Nichts installieren</b>Läuft im Browser auf Handy, Tablet, Mac und Windows. Link öffnen, fertig.</div>
+  <div><b>Deine Daten bleiben bei dir</b>Fotos und Ergebnisse werden nur auf deinem Gerät verarbeitet. Nichts wird hochgeladen.</div>
+  <div><b>Auch ohne Netz</b>Groupie in den Tagen vor dem Schießen einmal mit Empfang öffnen und kurz etwas antippen – dann geht es am Stand auch ohne Empfang. <i>Beim iPhone hält das etwa eine Woche. Wer es dauerhaft möchte, kann Groupie als Symbol auf den Home-Bildschirm legen – Frank zeigt euch gern, wie.</i></div>
+</div>
+
+<h2>Dazu: GroupieTour</h2>
+<p><b>GroupieTour</b> ist das zugehörige Auswerteprogramm. Es liest die gespeicherten Ergebnisbilder aus Groupie ein und zeigt, wie sich deine Gruppen über die Zeit entwickeln. Außerdem kannst du Waffen, Munition oder Anschlag vergleichen und siehst, ob sich die Visierung lohnt nachzustellen. Wie das aussieht, zeigt der zweite Teil des Videos.</p>
+<p class="hinweis"><a href="tourtest/">GroupieTour ausprobieren →</a></p>
+
+<h2>Video: Groupie und GroupieTour</h2>
+<div class="videobox">
+<button class="video" id="video" aria-label="Video abspielen: So gehen Groupie und GroupieTour">
+  <img src="groupie-video.jpg" alt="Groupie in Aktion: Auswertung einer Scheibe" loading="lazy">
+  <span class="play"><span class="knopf"></span><span class="text">Video ansehen (6 Min.)</span></span>
+</button>
+<p class="videohinweis">Aufgenommen am Computer – auf dem Handy funktioniert es genauso, nur mit dem Finger.</p>
+<script>
+  document.getElementById('video').addEventListener('click', function () {
+    var v = document.createElement('video');
+    v.src = 'groupie-video.mp4'; v.controls = true; v.autoplay = true; v.playsInline = true; v.poster = 'groupie-video.jpg';
+    this.replaceWith(v); v.className = 'video'; v.style.cursor = 'auto'; v.play && v.play().catch(function () {});
+  });
+</script>
+</div>
+
+<a class="zurueck" href="../">← zurück zur Startseite</a>
+<footer>Groupie ist der Nachfolger des Auswerteprogramms „Shooty“.</footer>
+</main>
+</body>
+</html>
