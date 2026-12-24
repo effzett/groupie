@@ -128,6 +128,9 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   exakt mit `~/Documents/StratoRoot/vfs93ev/groupie/` ab (Prüfsummenvergleich, veraltete Dateien werden lokal entfernt;
   andere Teile von `vfs93ev` bleiben unberührt). Hochladen dann in `~/Documents/StratoRoot` mit `make vfs93`
   (löscht auf dem Server nie etwas, meldet nur Dateien, die es nur dort gibt).
+- `npm run build:website` baut zusätzlich `site/groupie-und-tour.zip` (Produktion aus `main`, zum Selbsthosten und
+  für die Kopie auf zenmeister.de). Übergabe an den zenmeister-Chat über den Briefkasten in
+  `~/Documents/StratoRoot/ZUSTAENDIGKEIT.txt` (diese Datei bei jeder Sitzung zuerst lesen).
 - Zuständigkeit: `vfs93ev/groupie/` pflegt nur diese Groupie-Sitzung; der zenmeister-Chat greift dort nur lesend zu.
 - `website/README.txt` liegt mit im Server-Ordner: was bei einem Umzug zu tun ist (`.htaccess`/WASM, HTTPS).
 - Das Rohmaterial fürs Video liegt in `~/Documents/StratoRoot/_archiv/vfs93-material/Footage` und ist nicht Teil des Builds.

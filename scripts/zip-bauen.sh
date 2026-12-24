@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Baut Groupie und GroupieTour (Produktion) aus dem aktuellen Stand und packt beide
 # zum Selbsthosten nach site/groupie-und-tour.zip. Aufruf: bash scripts/zip-bauen.sh
+# Hinweis: npm run build:website baut dasselbe ZIP automatisch aus dem Stand von main.
+# Dieses Skript nimmt dagegen den gerade ausgecheckten Zweig (zum Ausprobieren).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
