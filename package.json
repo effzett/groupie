@@ -19,7 +19,8 @@
     "preview:tour": "vite preview --config vite.tour.config.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build:website": "bash scripts/website-bauen.sh"
+    "build:website": "bash scripts/website-bauen.sh",
+    "deploy:vfs93": "bash scripts/deploy-vfs93.sh"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

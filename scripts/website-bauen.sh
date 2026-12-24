@@ -63,4 +63,4 @@ find "$ZIEL" -name '.DS_Store' -delete
 
 echo
 echo "Fertig: site/groupie/  ($(du -sh "$ZIEL" | cut -f1))"
-echo "Hochladen: Inhalt von site/groupie/ nach vfs93.de/groupie/ (bzw. in die Website-Kopie kopieren)."
+echo "Weiter: npm run deploy:vfs93 (gleicht mit StratoRoot/vfs93ev/groupie ab), dann in StratoRoot: make vfs93"
