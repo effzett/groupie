@@ -23,8 +23,16 @@ npm test         # Tests
 npm run build    # fertige Dateien in dist/
 ```
 
-Den Inhalt von `dist/` auf einen beliebigen Webspace kopieren (HTTPS nötig) – fertig.
+## Selbst hosten
+
+Fertig gebaut gibt es beide Apps als [`groupie-und-tour.zip`](https://github.com/effzett/groupie/releases/latest/download/groupie-und-tour.zip) im neuesten Release.
+
+1. ZIP entpacken und die Ordner `groupie/` und `tour/` nebeneinander auf den Webspace legen, in beliebiger Domain und beliebigem Unterordner.
+2. `…/groupie/` im Browser öffnen. Der Webspace braucht HTTPS, sonst fehlt der Offline-Betrieb. Ein Doppelklick auf `index.html` genügt nicht.
+
+Es sind reine statische Dateien, jeder Webserver genügt. Einzelheiten stehen in der `LIESMICH.txt` im ZIP.
+Selbst packen: `bash scripts/zip-bauen.sh`
 
 ## Lizenz
 
-Frei nutzbar.
+MIT, siehe [LICENSE](LICENSE). Fremde Bausteine: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

@@ -1,0 +1,32 @@
+Groupie und GroupieTour selbst hosten
+=====================================
+
+Beides sind fertige Web-Apps aus statischen Dateien. Es braucht keine Datenbank,
+kein PHP und keine Installation. Fotos und Ergebnisse bleiben im Browser des
+Benutzers, nichts wird an den Server geschickt.
+
+1. Hochladen
+   Die Ordner groupie/ und tour/ NEBENEINANDER auf den Webspace legen, in
+   beliebiger Domain und beliebigem Unterordner. Die Apps verlinken sich
+   gegenseitig ueber ../tour/ und ../groupie/.
+
+2. Oeffnen
+   https://deine-domain.de/groupie/
+   Ein Doppelklick auf index.html genuegt nicht, es muss ein Webserver sein.
+   Zum Ausprobieren am eigenen Rechner reicht in diesem Ordner:
+       python3 -m http.server 8000
+   und dann http://localhost:8000/groupie/
+
+3. HTTPS
+   Offline-Betrieb und Teilen funktionieren nur ueber https (oder localhost).
+
+4. Dateityp fuer .wasm (nur GroupieTour, empfohlen)
+   GroupieTour liest QR-Codes mit einer .wasm-Datei. Kennt der Server den Typ
+   nicht, geht es trotzdem, nur mit einer Warnung in der Browserkonsole.
+       Apache:  nichts zu tun, die .htaccess liegt in tour/ bei
+       nginx:   in mime.types ergaenzen, falls es fehlt:
+                application/wasm  wasm;
+       IIS:     mimeMap fileExtension=".wasm" mimeType="application/wasm"
+
+Quelltext: https://github.com/effzett/groupie
+Lizenz:    MIT, siehe LICENSE und THIRD_PARTY_LICENSES.txt

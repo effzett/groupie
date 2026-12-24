@@ -7,11 +7,12 @@ Stand: 21.12.2026. Diese Datei ist der Einstieg für eine neue Arbeitssitzung (M
 | Was | Wo |
 |---|---|
 | Quellcode (Git) | `~/WebProjects/groupie` → GitHub `effzett/groupie` |
-| Website (kein Git) | `~/Documents/vfs93Website/vfs93ev` → per FileZilla nach Strato (`vfs93.de`) |
+| Website (kein Git) | `~/Documents/StratoRoot/vfs93ev` → in `~/Documents/StratoRoot` mit `make vfs93` nach Strato (`vfs93.de`). **Einzige Quelle seit 24.12.2026**, der frühere Ordner `vfs93Website` gilt nicht mehr |
 | Infoseite | `vfs93ev/groupie/index.html` (mit Video `groupie-video.mp4/.jpg`) |
 | Testversion Mitglieder | `vfs93ev/groupie/test/` → vfs93.de/groupie/test |
 | Testversion Frank (Phase 2) | `vfs93ev/groupie/test2/` → vfs93.de/groupie/test2 (nirgends verlinkt, `noindex`) |
-| Rohmaterial Video/Audio | `vfs93ev/groupie/Footage/` – **nicht hochladen** |
+| Rohmaterial Video/Audio | `~/Documents/StratoRoot/_archiv/vfs93-material/Footage/` (wird nie hochgeladen) |
+| Kopie auf zenmeister.de | `~/Documents/StratoRoot/zenmeister/garten/groupie/` und `tour/`, dazu das ZIP in `garten/dateien/` (nur Produktion, Hochladen mit `make hoch`) |
 
 ## Zweige
 
@@ -123,9 +124,13 @@ groupie/test2/      Groupie Test 2      groupie/tourtest2/  GroupieTour Test 2
   Änderungen an der Infoseite laufen also auch durch die Stufen.
 - `npm run build:website` (`scripts/website-bauen.sh`) baut jede Stufe aus dem committeten Stand ihres
   Zweigs (über `git worktree` in `.tmp/`) und legt den kompletten Server-Ordner nach `site/groupie/`
-  (ohne `.map`). Diesen Inhalt nach `vfs93ev/groupie/` kopieren bzw. hochladen.
+  (ohne `.map`). Danach `npm run deploy:vfs93` (`scripts/deploy-vfs93.sh`): gleicht `site/groupie/` per rsync
+  exakt mit `~/Documents/StratoRoot/vfs93ev/groupie/` ab (Prüfsummenvergleich, veraltete Dateien werden lokal entfernt;
+  andere Teile von `vfs93ev` bleiben unberührt). Hochladen dann in `~/Documents/StratoRoot` mit `make vfs93`
+  (löscht auf dem Server nie etwas, meldet nur Dateien, die es nur dort gibt).
+- Zuständigkeit: `vfs93ev/groupie/` pflegt nur diese Groupie-Sitzung; der zenmeister-Chat greift dort nur lesend zu.
 - `website/README.txt` liegt mit im Server-Ordner: was bei einem Umzug zu tun ist (`.htaccess`/WASM, HTTPS).
-- Der Ordner `vfs93ev/groupie/Footage` (Rohmaterial fürs Video) ist nicht Teil des Builds.
+- Das Rohmaterial fürs Video liegt in `~/Documents/StratoRoot/_archiv/vfs93-material/Footage` und ist nicht Teil des Builds.
 - 0.15.10 (entwicklung): Treffer antippen öffnet in jedem Modus eine Blase neben dem Treffer (rot markiert):
   „Löschen“, im Modus Setzen zusätzlich „+ Treffer hier“ (dicht benachbarte Löcher/Doppeltreffer), gesperrt
   „Zum Löschen erst bearbeiten“. Fangbereich am Finger 20 px (Maus 8 px), mindestens das Loch. Ein Tippen, das nur
